@@ -1,0 +1,201 @@
+{
+    "name": "cloud-castle/curl",
+    "description": "Production-ready PHP 8.1+ package (CloudCastle Curl).",
+    "license": "MIT",
+    "type": "library",
+    "keywords": [
+        "cloud-castle",
+        "curl",
+        "php",
+        "php8"
+    ],
+    "authors": [
+        {
+            "name": "CloudCastle",
+            "email": "alex-4-17@yandex.ru",
+            "homepage": "https://gitverse.ru/cloud-castle"
+        }
+    ],
+    "homepage": "https://packagist.org/packages/cloud-castle/curl",
+    "support": {
+        "email": "alex-4-17@yandex.ru",
+        "issues": "https://gitverse.ru/cloud-castle/curl/issues",
+        "source": "https://gitverse.ru/cloud-castle/curl",
+        "docs": "https://gitverse.ru/cloud-castle/curl"
+    },
+    "require": {
+        "php": ">=8.1"
+    },
+    "require-dev": {
+        "deptrac/deptrac": "^3.0 || ^4.0",
+        "ergebnis/composer-normalize": "^2.45",
+        "friendsofphp/php-cs-fixer": "^3.75",
+        "icanhazstring/composer-unused": "^0.9",
+        "infection/infection": "^0.29 || ^0.33",
+        "php-parallel-lint/php-parallel-lint": "^1.4",
+        "phpmd/phpmd": "^2.15",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^1.12 || ^2.1",
+        "phpstan/phpstan-deprecation-rules": "^1.2 || ^2.0",
+        "phpstan/phpstan-phpunit": "^1.4 || ^2.0",
+        "phpstan/phpstan-strict-rules": "^1.6 || ^2.0",
+        "phpunit/phpunit": "^10.5 || ^11.5",
+        "psalm/plugin-phpunit": "^0.19 || ^0.20",
+        "rector/rector": "^1.2 || ^2.0",
+        "roave/security-advisories": "dev-latest",
+        "squizlabs/php_codesniffer": "^3.12 || ^4.0",
+        "vimeo/psalm": "^6.0",
+        "webmozart/assert": "^1.11"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "autoload": {
+        "psr-4": {
+            "CloudCastle\\Curl\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "CloudCastle\\Curl\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "ergebnis/composer-normalize": true,
+            "infection/extension-installer": true,
+            "php-http/discovery": true,
+            "phpstan/extension-installer": true
+        },
+        "audit": {
+            "abandoned": "ignore"
+        },
+        "fund": false,
+        "sort-packages": true
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.0-dev"
+        }
+    },
+    "scripts": {
+        "analyse": [
+            "@phpstan",
+            "@psalm"
+        ],
+        "check": [
+            "@lint",
+            "@analyse",
+            "@phpcs",
+            "@phpmd",
+            "@deptrac",
+            "@test"
+        ],
+        "ci": [
+            "@ci:prepare",
+            "@ci:meta",
+            "@ci:linters",
+            "@ci:static-analysis",
+            "@ci:tests"
+        ],
+        "ci:linters": [
+            "@lint",
+            "@cs-check",
+            "@phpcs"
+        ],
+        "ci:meta": [
+            "@composer-normalize-check",
+            "@deps-audit",
+            "@unused"
+        ],
+        "ci:prepare": "@php -r \"foreach (['var/cache', 'var/cache/phpstan', 'var/cache/infection', 'var/coverage', 'var/infection'] as \\$dir) { is_dir(\\$dir) || mkdir(\\$dir, 0777, true); }\"",
+        "ci:static-analysis": [
+            "@phpstan",
+            "@psalm",
+            "@phpmd",
+            "@deptrac",
+            "@rector"
+        ],
+        "ci:tests": [
+            "@test:unit",
+            "@test:integration",
+            "@test:security",
+            "@test:load",
+            "@test:performance"
+        ],
+        "composer-normalize": "composer normalize",
+        "composer-normalize-check": "composer normalize --dry-run",
+        "cs-check": "php-cs-fixer fix --dry-run --diff --verbose",
+        "cs-fix": "php-cs-fixer fix --verbose",
+        "deps-audit": "composer audit",
+        "deptrac": "deptrac analyse --fail-on-uncovered --report-uncovered",
+        "fix": [
+            "@rector-fix",
+            "@cs-fix",
+            "@phpcbf"
+        ],
+        "infection": "infection --threads=max",
+        "lint": "parallel-lint --colors src tests",
+        "phpcbf": "phpcbf",
+        "phpcs": "phpcs",
+        "phpmd": "phpmd src,tests text phpmd.xml",
+        "phpstan": "phpstan analyse --memory-limit=512M",
+        "psalm": "psalm --no-cache",
+        "rector": "rector process --dry-run",
+        "rector-fix": "rector process",
+        "test": [
+            "@test:unit",
+            "@test:integration",
+            "@test:security",
+            "@test:load"
+        ],
+        "test:coverage": [
+            "@putenv XDEBUG_MODE=coverage",
+            "phpunit --coverage-clover var/coverage/clover.xml --coverage-text"
+        ],
+        "test:integration": "phpunit --testsuite integration",
+        "test:load": "phpunit --testsuite load",
+        "test:mutation": "@infection",
+        "test:performance": [
+            "@putenv XDEBUG_MODE=off",
+            "phpunit --testsuite performance"
+        ],
+        "test:security": "phpunit --testsuite security",
+        "test:unit": "phpunit --testsuite unit",
+        "unused": "composer-unused"
+    },
+    "scripts-descriptions": {
+        "analyse": "Статический анализ: PHPStan + Psalm",
+        "check": "Полный набор проверок качества перед коммитом",
+        "ci": "Полный CI-пайплайн: meta → linters → static-analysis → tests",
+        "ci:linters": "CI: синтаксис, PHP CS Fixer, PHPCS",
+        "ci:meta": "CI: normalize, audit, unused",
+        "ci:prepare": "Создание каталогов кэша для инструментов качества",
+        "ci:static-analysis": "CI: PHPStan, Psalm, PHPMD, Deptrac, Rector",
+        "ci:tests": "CI: unit, integration, security, load, performance",
+        "composer-normalize": "Нормализация composer.json",
+        "composer-normalize-check": "Проверка нормализации composer.json",
+        "cs-check": "Проверка стиля кода без изменений",
+        "cs-fix": "Автоисправление стиля кода",
+        "deps-audit": "Проверка уязвимостей зависимостей (composer audit)",
+        "deptrac": "Проверка архитектурных слоёв",
+        "fix": "Автоисправления: Rector + PHP CS Fixer + PHPCBF",
+        "infection": "Мутационное тестирование (алиас test:mutation)",
+        "lint": "Проверка синтаксиса PHP",
+        "phpcbf": "Автоисправление PHPCS",
+        "phpcs": "Проверка стандарта кодирования PSR-12",
+        "phpmd": "PHP Mess Detector",
+        "phpstan": "Статический анализ PHPStan",
+        "psalm": "Статический анализ Psalm",
+        "rector": "Проверка правил рефакторинга (dry-run)",
+        "rector-fix": "Применение правил рефакторинга",
+        "test": "PHPUnit: unit + integration + security + load",
+        "test:coverage": "PHPUnit с отчётом покрытия (var/coverage/clover.xml)",
+        "test:integration": "Интеграционные тесты",
+        "test:load": "Нагрузочные тесты",
+        "test:mutation": "Мутационные тесты (Infection)",
+        "test:performance": "Тесты производительности (PHPUnit)",
+        "test:security": "Тесты безопасности",
+        "test:unit": "Unit-тесты",
+        "unused": "Поиск неиспользуемых зависимостей"
+    }
+}

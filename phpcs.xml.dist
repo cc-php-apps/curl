@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<ruleset name="CloudCastle Curl">
+    <description>Стандарт кодирования PSR-12</description>
+
+    <file>src</file>
+    <file>tests</file>
+    <exclude-pattern>*/tests/Fixtures/*</exclude-pattern>
+
+    <arg name="basepath" value="."/>
+    <arg name="colors"/>
+    <arg name="parallel" value="8"/>
+    <arg value="sp"/>
+
+    <rule ref="PSR12"/>
+</ruleset>

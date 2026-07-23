@@ -1,0 +1,27 @@
+# GitVerse CI/CD: обновление пакета на Packagist при push в main/теге.
+# Секреты PACKAGIST_USERNAME и PACKAGIST_API_TOKEN задаются в настройках CI/CD репозитория.
+name: Publish
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['**']
+
+jobs:
+  packagist:
+    runs-on: ubuntu-latest
+    container:
+      image: curlimages/curl:latest
+    steps:
+      - name: Update Packagist
+        run: |
+          if [ -z "${PACKAGIST_USERNAME:-}" ] || [ -z "${PACKAGIST_API_TOKEN:-}" ]; then
+            echo "Packagist-секреты не заданы — пропуск."; exit 0
+          fi
+          curl -sS -X POST -H "Content-Type: application/json" \
+            -d '{"repository":{"url":"https://gitverse.ru/cloud-castle/curl"}}' \
+            "https://packagist.org/api/github?username=${PACKAGIST_USERNAME}&apiToken=${PACKAGIST_API_TOKEN}"
+        env:
+          PACKAGIST_USERNAME: ${{ secrets.PACKAGIST_USERNAME }}
+          PACKAGIST_API_TOKEN: ${{ secrets.PACKAGIST_API_TOKEN }}
+

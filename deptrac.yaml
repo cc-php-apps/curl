@@ -1,0 +1,11 @@
+# Архитектурные слои пакета. При появлении подсистем в src/ добавьте слои и правила.
+deptrac:
+  paths:
+    - src
+  layers:
+    - name: Package
+      collectors:
+        - type: directory
+          value: src/.*
+  ruleset:
+    Package: ~
