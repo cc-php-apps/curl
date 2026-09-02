@@ -5,9 +5,69 @@
          xsi:schemaLocation="http://pmd.sf.net/ruleset/1.0.0 http://pmd.sf.net/ruleset_xml_schema.xsd">
     <description>Правила PHPMD пакета cloud-castle/curl</description>
 
-    <rule ref="rulesets/cleancode.xml"/>
-    <rule ref="rulesets/codesize.xml"/>
-    <rule ref="rulesets/design.xml"/>
+    <!--
+        PHPMD — детектор «мусора» в продуктовом коде. Тесты живут по своим
+        конвенциям (по одному методу на сценарий, короткие имена в замыканиях
+        колбэков, симуляторы-дубли с большим числом методов) и проверяются
+        PHPStan (max), Psalm (errorLevel 1) и PHP CS Fixer. Поэтому mess-детекция
+        применяется только к src, а каталог tests исключён — как tests/Fixtures
+        исключён в phpcs.
+    -->
+    <exclude-pattern>*/tests/*</exclude-pattern>
+
+    <!--
+        StaticAccess идиоматичен: именованные конструкторы исключений
+        (NetworkException::fromCurl, ResponseSizeException::exceeded и т. п.),
+        фабрики value-объектов (Body::json/form/multipart, Auth::bearer) и
+        статический разбор (HeaderParser::parse, Timing::fromCurlInfo) —
+        осознанная часть API, а не жёсткая связанность.
+        BooleanArgumentFlag: флаги ($allowPrivateNetwork у SsrfGuard, $secure/
+        $httpOnly/$hostOnly у Cookie, $redactSecrets у экспортёра, $append у
+        накопителя) — семантичные переключатели, их смысл раскрыт в имени.
+        ErrorControlOperator: файловый и потоковый ввод-вывод (@fopen,
+        @file_put_contents) сопровождается явной проверкой результата на false
+        с выбросом исключения — «@» лишь подавляет дублирующий warning.
+    -->
+    <rule ref="rulesets/cleancode.xml">
+        <exclude name="StaticAccess"/>
+        <exclude name="BooleanArgumentFlag"/>
+        <exclude name="ErrorControlOperator"/>
+    </rule>
+    <!--
+        TooManyPublicMethods: неизменяемые value-объекты (RequestOptions, Body,
+        Cookie) и текучий конструктор запроса отдают по одному методу на свойство
+        или шаг настройки — это полнота API, а не разросшийся класс; порог поднят
+        до 25, продуктовый код укладывается в него с запасом.
+    -->
+    <rule ref="rulesets/codesize.xml">
+        <exclude name="TooManyPublicMethods"/>
+        <exclude name="ExcessiveParameterList"/>
+    </rule>
+    <!--
+        ExcessiveParameterList: RequestOptions — неизменяемый объект настроек;
+        его конструктор и копирующий метод with() принимают по одному
+        именованному параметру на каждую настройку выполнения. Это признанный
+        паттерн value-объекта с copy-wither, а не длинный список аргументов
+        процедуры; каждый параметр типизирован и имеет значение по умолчанию.
+    -->
+    <rule ref="rulesets/codesize.xml/ExcessiveParameterList">
+        <properties>
+            <property name="minimum" value="20"/>
+        </properties>
+    </rule>
+    <rule ref="rulesets/codesize.xml/TooManyPublicMethods">
+        <properties>
+            <property name="maxmethods" value="25"/>
+        </properties>
+    </rule>
+    <!--
+        CouplingBetweenObjects: Client — корень композиции пакета; он намеренно
+        сводит воедино обработчик, конвейер, настройки, пул и текучий конструктор.
+        Высокая связность точки сборки ожидаема и не является дефектом.
+    -->
+    <rule ref="rulesets/design.xml">
+        <exclude name="CouplingBetweenObjects"/>
+    </rule>
     <rule ref="rulesets/naming.xml"/>
     <rule ref="rulesets/unusedcode.xml"/>
 </ruleset>

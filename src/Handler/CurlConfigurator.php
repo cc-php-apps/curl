@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CloudCastle\Curl\Handler;
+
+use CloudCastle\Curl\Request;
+
+/**
+ * Сборка полного набора опций cURL для дескриптора, включая живые колбэки.
+ *
+ * Дополняет чистые опции {@see CurlOptionsBuilder} привязкой приёма данных к
+ * {@see ResponseAccumulator}, обратным вызовом прогресса и потоком выгрузки.
+ * Используется и синхронным {@see CurlHandler}, и параллельным пулом, поэтому
+ * логика формирования опций живёт в одном месте.
+ *
+ * @internal
+ */
+final class CurlConfigurator
+{
+    /**
+     * @param CurlOptionsBuilder $optionsBuilder построитель чистых опций
+     */
+    public function __construct(private readonly CurlOptionsBuilder $optionsBuilder = new CurlOptionsBuilder())
+    {
+    }
+
+    /**
+     * Собрать опции cURL для запроса.
+     *
+     * Дескриптор `$handle` в колбэках приёма данных не используется, но обязан
+     * присутствовать первым параметром — этого требует сигнатура колбэков cURL.
+     *
+     * @param Request $request запрос
+     * @param ResponseAccumulator $accumulator накопитель ответа
+     * @param resource|null $upload открытый поток выгрузки или `null`
+     *
+     * @return array<int, mixed> опции cURL
+     *
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
+     */
+    public function configure(Request $request, ResponseAccumulator $accumulator, mixed $upload): array
+    {
+        $options = $this->optionsBuilder->build($request);
+        $options[CURLOPT_HEADERFUNCTION] = $this->headerSink($accumulator);
+        $options[CURLOPT_WRITEFUNCTION] = $this->bodySink($accumulator);
+        $options += $this->progressOptions($request);
+
+        return $options + $this->uploadOptions($request, $upload);
+    }
+
+    /**
+     * Колбэк приёма строк заголовков.
+     *
+     * @param ResponseAccumulator $accumulator накопитель ответа
+     *
+     * @return callable(\CurlHandle, string): int колбэк `CURLOPT_HEADERFUNCTION`
+     *
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
+     */
+    private function headerSink(ResponseAccumulator $accumulator): callable
+    {
+        return static fn (\CurlHandle $handle, string $line): int => $accumulator->pushHeader($line);
+    }
+
+    /**
+     * Колбэк приёма фрагментов тела.
+     *
+     * @param ResponseAccumulator $accumulator накопитель ответа
+     *
+     * @return callable(\CurlHandle, string): int колбэк `CURLOPT_WRITEFUNCTION`
+     *
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
+     */
+    private function bodySink(ResponseAccumulator $accumulator): callable
+    {
+        return static fn (\CurlHandle $handle, string $chunk): int => $accumulator->pushBody($chunk);
+    }
+
+    /**
+     * Опции колбэка прогресса.
+     *
+     * @param Request $request запрос
+     *
+     * @return array<int, mixed> опции прогресса (пусто, если колбэк не задан)
+     *
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
+     */
+    private function progressOptions(Request $request): array
+    {
+        $progress = $request->progress();
+
+        if ($progress === null) {
+            return [];
+        }
+
+        $callback = static function (
+            \CurlHandle $handle,
+            int $downloadTotal,
+            int $downloadNow,
+            int $uploadTotal,
+            int $uploadNow,
+        ) use ($progress): int {
+            $progress($downloadTotal, $downloadNow, $uploadTotal, $uploadNow);
+
+            return 0;
+        };
+
+        return [CURLOPT_NOPROGRESS => false, CURLOPT_PROGRESSFUNCTION => $callback];
+    }
+
+    /**
+     * Опции потоковой выгрузки.
+     *
+     * @param Request $request запрос
+     * @param resource|null $upload открытый поток выгрузки или `null`
+     *
+     * @return array<int, mixed> опции выгрузки (пусто, если потока нет)
+     */
+    private function uploadOptions(Request $request, mixed $upload): array
+    {
+        if ($upload === null) {
+            return [];
+        }
+
+        $options = [
+            CURLOPT_UPLOAD => true,
+            CURLOPT_INFILE => $upload,
+        ];
+
+        $size = $request->body()->size();
+
+        if ($size !== null) {
+            $options[CURLOPT_INFILESIZE] = $size;
+        }
+
+        return $options;
+    }
+}
