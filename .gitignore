@@ -1,7 +1,9 @@
 /vendor/
 /var/
+/build/
 /.idea/
 /.claude/
-/composer.lock
 /.php-cs-fixer.cache
 /.phpunit.cache/
+/.deptrac.cache
+/infection.json

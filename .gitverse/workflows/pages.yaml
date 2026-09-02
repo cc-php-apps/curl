@@ -1,0 +1,59 @@
+# GitVerse CI/CD: сборка сайта документации (phpDocumentor API + wiki) и публикация в Pages.
+# Генерирует API-доки из src/ через phpDocumentor (PHAR, без добавления в зависимости),
+# копирует содержимое wiki/ и выкладывает всё в ветку `pages`, которую обслуживает GitVerse Pages.
+name: Pages
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['**']
+  workflow_dispatch:
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    container:
+      image: php:8.3-cli
+    env:
+      COMPOSER_ALLOW_SUPERUSER: '1'
+      COMPOSER_NO_INTERACTION: '1'
+    steps:
+      - name: System deps + PHP extensions
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends git unzip zip libzip-dev graphviz $PHPIZE_DEPS
+          docker-php-ext-install -j"$(nproc)" zip
+      - name: Checkout (вручную — php-контейнер без node)
+        run: |
+          git init -q .
+          git config --global --add safe.directory "$(pwd)"
+          git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
+          git -c http.extraHeader="Authorization: token ${{ github.token }}" fetch --depth 1 origin "${{ github.sha }}" \
+            || git fetch --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - name: Fetch phpDocumentor (PHAR)
+        run: |
+          curl -sSL https://phpdoc.org/phpDocumentor.phar -o /usr/local/bin/phpdoc
+          chmod +x /usr/local/bin/phpdoc
+      - name: Build API docs
+        run: |
+          mkdir -p build/api var/cache/phpdoc
+          php /usr/local/bin/phpdoc run -c phpdoc.dist.xml --no-interaction || \
+            echo "phpDocumentor завершился с предупреждениями — продолжаем."
+      - name: Assemble site
+        run: |
+          mkdir -p public
+          cp -r build/api/. public/ 2>/dev/null || true
+          mkdir -p public/wiki
+          cp -r wiki/. public/wiki/ 2>/dev/null || true
+          cp README.md public/README.md 2>/dev/null || true
+      - name: Publish to pages branch
+        run: |
+          cd public
+          git init -q .
+          git config user.email "ci@cloud-castle"
+          git config user.name "CI"
+          git add -A
+          git commit -q -m "docs: обновление сайта документации" || { echo "Нет изменений."; exit 0; }
+          git -c http.extraHeader="Authorization: token ${{ github.token }}" \
+            push -f "${{ github.server_url }}/${{ github.repository }}.git" HEAD:pages

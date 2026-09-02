@@ -1,11 +1,17 @@
 {
     "name": "cloud-castle/curl",
-    "description": "Production-ready PHP 8.1+ package (CloudCastle Curl).",
+    "description": "Полнофункциональная объектная обёртка cURL для PHP 8.1+: текучие запросы, параллельный пул (curl_multi) с окном конкурентности, curl_share, cookie (RFC 6265), потоковая загрузка/выгрузка файлов с докачкой и прогрессом, ретраи с экспоненциальным backoff и Retry-After, перенаправления с повторной проверкой SSRF, HTTP/2, mTLS и пиннинг сертификатов, маскирование секретов, тайминги, мок-обработчик и экспорт запроса в команду curl. Единственное требование — ext-curl.",
     "license": "MIT",
     "type": "library",
     "keywords": [
         "cloud-castle",
         "curl",
+        "http",
+        "http-client",
+        "curl-multi",
+        "ssrf",
+        "retry",
+        "cookies",
         "php",
         "php8"
     ],
@@ -24,7 +30,9 @@
         "docs": "https://gitverse.ru/cloud-castle/curl"
     },
     "require": {
-        "php": ">=8.1"
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-json": "*"
     },
     "require-dev": {
         "deptrac/deptrac": "^3.0 || ^4.0",
@@ -57,7 +65,10 @@
     "autoload-dev": {
         "psr-4": {
             "CloudCastle\\Curl\\Tests\\": "tests/"
-        }
+        },
+        "files": [
+            "tests/Support/native_overrides.php"
+        ]
     },
     "config": {
         "allow-plugins": {

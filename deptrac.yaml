@@ -1,4 +1,8 @@
-# Архитектурные слои пакета. При появлении подсистем в src/ добавьте слои и правила.
+# Архитектурные слои пакета.
+#
+# Package (собственный код обёртки cURL) вправе опираться на внешние контракты и
+# нативные типы (\CurlHandle, \CurlMultiHandle, \CurlShareHandle, исключения SPL),
+# собранные в слой Vendor. Обратных зависимостей быть не должно.
 deptrac:
   paths:
     - src
@@ -7,5 +11,11 @@ deptrac:
       collectors:
         - type: directory
           value: src/.*
+    - name: Vendor
+      collectors:
+        - type: classLike
+          value: '^(?!CloudCastle\\Curl\\).*'
   ruleset:
-    Package: ~
+    Package:
+      - Vendor
+    Vendor: ~
