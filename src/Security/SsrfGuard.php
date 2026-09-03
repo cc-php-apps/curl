@@ -53,15 +53,23 @@ final class SsrfGuard
     }
 
     /**
-     * Проверить, допустим ли URI.
+     * Проверить, допустим ли URI, и вернуть проверенные адреса.
+     *
+     * Для доменного имени возвращает разрешённые и проверенные IP-адреса — их
+     * следует зафиксировать в соединении (`CURLOPT_RESOLVE`), чтобы cURL не
+     * разрешал имя повторно и подключался ровно к проверенному адресу (это
+     * закрывает окно подмены DNS между проверкой и подключением). Для IP-литерала
+     * и при разрешённой приватной сети возвращает `null` — фиксировать нечего.
      *
      * @param Uri $uri проверяемый адрес
      * @param bool $allowPrivateNetwork разрешены ли приватные адреса
      *
+     * @return list<string>|null проверенные IP для фиксации или `null`
+     *
      * @throws RequestException если хост отсутствует или схема запрещена
      * @throws SsrfException если хост ведёт во внутреннюю сеть
      */
-    public function assertAllowed(Uri $uri, bool $allowPrivateNetwork): void
+    public function assertAllowed(Uri $uri, bool $allowPrivateNetwork): ?array
     {
         $host = $uri->host();
 
@@ -74,12 +82,34 @@ final class SsrfGuard
         }
 
         if ($allowPrivateNetwork) {
-            return;
+            return null;
         }
 
-        $addresses = $this->resolve($host);
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            if ($this->isPrivate($host)) {
+                throw SsrfException::blocked($host, $host);
+            }
 
-        if ($addresses === []) {
+            return null;
+        }
+
+        return $this->resolveAndCheck($host);
+    }
+
+    /**
+     * Разрешить доменное имя и убедиться, что все адреса публичны.
+     *
+     * @param string $host доменное имя
+     *
+     * @return list<string> проверенные публичные IP-адреса
+     *
+     * @throws SsrfException если имя не разрешается или ведёт во внутреннюю сеть
+     */
+    private function resolveAndCheck(string $host): array
+    {
+        $addresses = gethostbynamel($host);
+
+        if ($addresses === false || $addresses === []) {
             throw SsrfException::unresolvable($host);
         }
 
@@ -88,24 +118,8 @@ final class SsrfGuard
                 throw SsrfException::blocked($host, $address);
             }
         }
-    }
 
-    /**
-     * Разрешить хост в список IP-адресов.
-     *
-     * @param string $host хост или IP-литерал
-     *
-     * @return list<string> IP-адреса (для литерала — он сам)
-     */
-    private function resolve(string $host): array
-    {
-        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
-            return [$host];
-        }
-
-        $addresses = gethostbynamel($host);
-
-        return $addresses === false ? [] : $addresses;
+        return $addresses;
     }
 
     /**

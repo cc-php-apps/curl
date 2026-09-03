@@ -35,6 +35,7 @@ final class RequestOptions
      * @param Proxy|null $proxy настройки прокси или `null`
      * @param int|null $forceIpVersion принудительная версия IP (`CURL_IPRESOLVE_*`) или `null`
      * @param ShareHandle|null $share общий пул cURL (DNS/TLS/cookie/соединения) или `null`
+     * @param list<string> $resolve записи `CURLOPT_RESOLVE` (`host:port:ip`) — внутренний канал защиты от SSRF
      */
     public function __construct(
         private readonly float $timeout = 30.0,
@@ -53,6 +54,7 @@ final class RequestOptions
         private readonly ?Proxy $proxy = null,
         private readonly ?int $forceIpVersion = null,
         private readonly ?ShareHandle $share = null,
+        private readonly array $resolve = [],
     ) {
     }
 
@@ -217,6 +219,20 @@ final class RequestOptions
     }
 
     /**
+     * Записи фиксации адреса (`CURLOPT_RESOLVE`).
+     *
+     * Заполняются защитой от SSRF, чтобы cURL подключался к уже проверенному IP.
+     *
+     * @internal
+     *
+     * @return list<string> записи вида `host:port:ip`
+     */
+    public function resolve(): array
+    {
+        return $this->resolve;
+    }
+
+    /**
      * Копия настроек с изменёнными полями.
      *
      * Любой параметр со значением `null` (для нескалярных — специальный маркер)
@@ -240,6 +256,7 @@ final class RequestOptions
      * @param bool $clearProxy убрать ли прокси (при `true` `$proxy` игнорируется)
      * @param int|null $forceIpVersion новая версия IP
      * @param ShareHandle|null $share новый общий пул cURL
+     * @param list<string>|null $resolve новые записи `CURLOPT_RESOLVE`
      *
      * @return self новый экземпляр настроек
      */
@@ -261,6 +278,7 @@ final class RequestOptions
         bool $clearProxy = false,
         ?int $forceIpVersion = null,
         ?ShareHandle $share = null,
+        ?array $resolve = null,
     ): self {
         return new self(
             $timeout ?? $this->timeout,
@@ -279,6 +297,7 @@ final class RequestOptions
             $clearProxy ? null : ($proxy ?? $this->proxy),
             $forceIpVersion ?? $this->forceIpVersion,
             $share ?? $this->share,
+            $resolve ?? $this->resolve,
         );
     }
 }

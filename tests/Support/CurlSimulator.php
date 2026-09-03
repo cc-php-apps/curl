@@ -49,6 +49,10 @@ final class CurlSimulator
 
     private static int $execCalls = 0;
 
+    private static int $initCalls = 0;
+
+    private static int $resetCalls = 0;
+
     /**
      * @var list<int> записанные аргументы `usleep` в микросекундах
      */
@@ -114,6 +118,8 @@ final class CurlSimulator
         self::$peakActiveHandles = 0;
         self::$selectCalls = 0;
         self::$execCalls = 0;
+        self::$initCalls = 0;
+        self::$resetCalls = 0;
         self::$sleeps = [];
         self::$multiCompleted = [];
         self::$queue = [];
@@ -182,6 +188,24 @@ final class CurlSimulator
     public static function initFails(): bool
     {
         return self::$initFails;
+    }
+
+    /**
+     * Записать вызов `curl_init()` (для проверки переиспользования дескриптора).
+     */
+    public static function recordInit(): void
+    {
+        ++self::$initCalls;
+    }
+
+    /**
+     * Число вызовов `curl_init()`.
+     *
+     * @return int количество созданных дескрипторов
+     */
+    public static function initCalls(): int
+    {
+        return self::$initCalls;
     }
 
     /**
@@ -287,6 +311,31 @@ final class CurlSimulator
     public static function lastOptions(): array
     {
         return self::$lastOptions;
+    }
+
+    /**
+     * Сбросить состояние переиспользуемого дескриптора (вызов из `curl_reset`).
+     *
+     * Повторяет поведение настоящего `curl_reset`: очищает ранее заданные опции и
+     * результат обмена для дескриптора; следующий `curl_setopt_array`/`curl_exec`
+     * наполнит их заново.
+     *
+     * @param \CurlHandle $handle дескриптор
+     */
+    public static function resetHandle(\CurlHandle $handle): void
+    {
+        ++self::$resetCalls;
+        unset(self::$optionsByHandle[$handle], self::$resultByHandle[$handle]);
+    }
+
+    /**
+     * Число вызовов `curl_reset()` (переиспользований дескриптора).
+     *
+     * @return int количество сбросов дескриптора
+     */
+    public static function resetCalls(): int
+    {
+        return self::$resetCalls;
     }
 
     /**

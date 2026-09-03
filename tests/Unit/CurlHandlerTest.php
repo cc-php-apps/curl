@@ -75,6 +75,22 @@ final class CurlHandlerTest extends SimulatedTestCase
         self::assertSame(222, $this->handler->handle($this->request())->status());
     }
 
+    public function testReusesHandleAcrossRequests(): void
+    {
+        CurlSimulator::queueResponse(200, [], 'first');
+        CurlSimulator::queueResponse(200, [], 'second');
+
+        $first = $this->handler->handle($this->request());
+        $second = $this->handler->handle($this->request());
+
+        self::assertSame('first', $first->body());
+        self::assertSame('second', $second->body());
+        // дескриптор создаётся один раз и переиспользуется (keep-alive)
+        self::assertSame(1, CurlSimulator::initCalls());
+        // при втором обмене дескриптор сбрасывается через curl_reset, а не создаётся заново
+        self::assertSame(1, CurlSimulator::resetCalls());
+    }
+
     public function testInitFailureThrows(): void
     {
         CurlSimulator::failInit();

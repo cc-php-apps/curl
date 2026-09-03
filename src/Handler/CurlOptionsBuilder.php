@@ -197,6 +197,7 @@ final class CurlOptionsBuilder
             CURLOPT_TIMEOUT_MS => (int) round($options->timeout() * 1000.0),
             CURLOPT_CONNECTTIMEOUT_MS => (int) round($options->connectTimeout() * 1000.0),
             CURLOPT_HTTP_VERSION => $options->httpVersion()->curlValue(),
+            CURLOPT_TCP_KEEPALIVE => 1,
         ];
 
         if ($options->decompresses()) {
@@ -205,6 +206,10 @@ final class CurlOptionsBuilder
 
         if ($options->forceIpVersion() !== null) {
             $curl[CURLOPT_IPRESOLVE] = $options->forceIpVersion();
+        }
+
+        if ($options->resolve() !== []) {
+            $curl[CURLOPT_RESOLVE] = $options->resolve();
         }
 
         $share = $options->share();

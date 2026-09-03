@@ -12,6 +12,7 @@ use CloudCastle\Curl\Headers;
 use CloudCastle\Curl\Request;
 use CloudCastle\Curl\RequestOptions;
 use CloudCastle\Curl\Response;
+use CloudCastle\Curl\ShareHandle;
 use CloudCastle\Curl\Tests\Support\CurlSimulator;
 use CloudCastle\Curl\Tests\Support\SimulatedTestCase;
 use CloudCastle\Curl\Tests\Support\SpyMiddleware;
@@ -52,6 +53,21 @@ final class ClientTest extends SimulatedTestCase
         $client = Client::create((new RequestOptions())->with(timeout: 7.0));
 
         self::assertSame(7.0, $client->options()->timeout());
+    }
+
+    public function testCreateAddsDefaultShare(): void
+    {
+        $client = Client::create();
+
+        self::assertInstanceOf(ShareHandle::class, $client->options()->share());
+    }
+
+    public function testCreateKeepsProvidedShare(): void
+    {
+        $share = new ShareHandle();
+        $client = Client::create((new RequestOptions())->with(share: $share));
+
+        self::assertSame($share, $client->options()->share());
     }
 
     public function testSendThroughEmptyStackReachesHandler(): void

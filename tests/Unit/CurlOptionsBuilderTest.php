@@ -223,6 +223,29 @@ final class CurlOptionsBuilderTest extends TestCase
         self::assertSame(HttpVersion::Http2->curlValue(), $options[CURLOPT_HTTP_VERSION]);
         self::assertSame('', $options[CURLOPT_ACCEPT_ENCODING]);
         self::assertSame(CURL_IPRESOLVE_V4, $options[CURLOPT_IPRESOLVE]);
+        self::assertSame(1, $options[CURLOPT_TCP_KEEPALIVE]);
+    }
+
+    public function testTcpKeepAliveEnabledByDefault(): void
+    {
+        $options = $this->builder->build($this->request());
+
+        self::assertSame(1, $options[CURLOPT_TCP_KEEPALIVE]);
+    }
+
+    public function testResolveOptionFromOptions(): void
+    {
+        $requestOptions = (new RequestOptions())->with(resolve: ['example.com:443:93.184.216.34']);
+        $options = $this->builder->build($this->request('GET', null, null, $requestOptions));
+
+        self::assertSame(['example.com:443:93.184.216.34'], $options[CURLOPT_RESOLVE]);
+    }
+
+    public function testNoResolveByDefault(): void
+    {
+        $options = $this->builder->build($this->request());
+
+        self::assertArrayNotHasKey(CURLOPT_RESOLVE, $options);
     }
 
     public function testDecompressionDisabled(): void
