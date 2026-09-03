@@ -8,7 +8,9 @@
 composer require cloud-castle/curl
 ```
 
-Требования: PHP 8.1+, `ext-curl`, `ext-json`. Внешних runtime-зависимостей нет.
+Требования: PHP 8.1+, `ext-curl`, `ext-json`, `ext-dom`/`ext-libxml` (для разбора
+XML). Вместе с пакетом ставятся парсеры экосистемы cloud-castle
+(`parser-json`/`xml`/`yaml`/`neon`) — они используются для разбора тела ответа.
 
 ## Первый запрос
 
@@ -18,9 +20,13 @@ use CloudCastle\Curl\Curl;
 $response = Curl::request('https://api.example.com/status')->get();
 
 echo $response->status();      // 200
-echo $response->body();        // тело ответа
+echo $response;                // сырое тело ответа (Response — Stringable)
 $data = $response->json();     // массив из JSON
+$auto = $response->parsed();   // авторазбор по Content-Type (JSON/XML/YAML/NEON) или строка
 ```
+
+Тело можно разобрать явно: `json()`, `xml()`, `yaml()`, `neon()` — или доверить
+формат автоопределению через `parsed()`. Подробнее — [Разбор ответа](Feature-Parsing.md).
 
 ## Методы и тело
 
@@ -77,6 +83,20 @@ Curl::request('https://example.com/big.iso')
     })
     ->get();
 ```
+
+## Отправка файлов
+
+```php
+Curl::request('https://api.example.com/upload')
+    ->withMultipart(
+        ['title' => 'Отчёт'],                // текстовые поля
+        ['document' => '/path/report.pdf']   // файл (можно список — files[])
+    )
+    ->post();
+```
+
+Подробнее — [Загрузка файлов](Feature-Uploads.md): несколько файлов, MIME-тип и
+имя, отправка из памяти, потоковая выгрузка больших файлов.
 
 ## Дальше
 

@@ -5,18 +5,29 @@ declare(strict_types=1);
 namespace CloudCastle\Curl;
 
 use CloudCastle\Curl\Exception\JsonException;
+use CloudCastle\Curl\Exception\ResponseFormatException;
+use CloudCastle\Parser\Json\Exception\MalformedJsonException;
+use CloudCastle\Parser\Json\Json;
+use CloudCastle\Parser\Neon\Neon;
+use CloudCastle\Parser\Xml\Xml;
+use CloudCastle\Parser\Yaml\Yaml;
+use Stringable;
 
 /**
  * Неизменяемый ответ на запрос.
  *
  * Содержит код состояния, заголовки, тело, тайминги и итоговый адрес (с учётом
  * перенаправлений). Предоставляет удобные проверки класса статуса и разбор тела
- * как JSON. При потоковой загрузке в файл тело в памяти не хранится — доступен
- * путь назначения через {@see Response::sinkPath()}.
+ * в структурированные форматы: JSON ({@see Response::json()}), XML
+ * ({@see Response::xml()}), YAML ({@see Response::yaml()}), NEON
+ * ({@see Response::neon()}) или автоматически по формату ответа
+ * ({@see Response::parsed()}). Приведение к строке возвращает сырое тело. При
+ * потоковой загрузке в файл тело в памяти не хранится — доступен путь назначения
+ * через {@see Response::sinkPath()}.
  *
  * @api
  */
-final class Response
+final class Response implements Stringable
 {
     /**
      * @param int $status код состояния HTTP
@@ -91,6 +102,17 @@ final class Response
     }
 
     /**
+     * Привести ответ к строке — возвращает сырое тело.
+     *
+     * @return string тело ответа
+     */
+    #[\Override]
+    public function __toString(): string
+    {
+        return $this->body;
+    }
+
+    /**
      * Тайминги выполнения.
      *
      * @return Timing тайминги
@@ -132,10 +154,81 @@ final class Response
     public function json(bool $associative = true): mixed
     {
         try {
-            return json_decode($this->body, associative: $associative, flags: JSON_THROW_ON_ERROR);
-        } catch (\JsonException $e) {
+            return $associative ? Json::decode($this->body) : Json::decodeObject($this->body);
+        } catch (MalformedJsonException $e) {
             throw JsonException::decodeFailed($e->getMessage());
         }
+    }
+
+    /**
+     * Разобрать тело ответа как XML.
+     *
+     * @return array<string, mixed> дерево элементов (текст, атрибуты, потомки)
+     *
+     * @throws ResponseFormatException если тело не является корректным XML
+     */
+    public function xml(): array
+    {
+        try {
+            return Xml::toArray($this->body);
+        } catch (\Throwable $e) {
+            throw ResponseFormatException::parseFailed('XML', $e->getMessage(), $e);
+        }
+    }
+
+    /**
+     * Разобрать тело ответа как YAML.
+     *
+     * @return mixed разобранное значение (отображение, список или скаляр)
+     *
+     * @throws ResponseFormatException если тело не является корректным YAML
+     */
+    public function yaml(): mixed
+    {
+        try {
+            return Yaml::parse($this->body);
+        } catch (\Throwable $e) {
+            throw ResponseFormatException::parseFailed('YAML', $e->getMessage(), $e);
+        }
+    }
+
+    /**
+     * Разобрать тело ответа как NEON.
+     *
+     * @return mixed разобранное значение (отображение, список или скаляр)
+     *
+     * @throws ResponseFormatException если тело не является корректным NEON
+     */
+    public function neon(): mixed
+    {
+        try {
+            return Neon::decode($this->body);
+        } catch (\Throwable $e) {
+            throw ResponseFormatException::parseFailed('NEON', $e->getMessage(), $e);
+        }
+    }
+
+    /**
+     * Разобрать тело автоматически по формату ответа.
+     *
+     * Формат определяется по заголовку `Content-Type` и по содержимому тела. Для
+     * JSON, XML, YAML и NEON возвращается разобранное значение; для прочих типов —
+     * сырое тело как строка. Если заголовок и содержимое указывают на разные
+     * форматы, разбор считается неоднозначным.
+     *
+     * @return mixed разобранное значение или сырое тело, если формат не распознан
+     *
+     * @throws ResponseFormatException при неоднозначном формате или ошибке разбора
+     */
+    public function parsed(): mixed
+    {
+        return match (BodyFormat::detect($this->header('Content-Type'), $this->body)) {
+            BodyFormat::Json => $this->json(),
+            BodyFormat::Xml => $this->xml(),
+            BodyFormat::Yaml => $this->yaml(),
+            BodyFormat::Neon => $this->neon(),
+            null => $this->body,
+        };
     }
 
     /**

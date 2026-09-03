@@ -7,6 +7,7 @@ namespace CloudCastle\Curl\Tests\Unit;
 use CloudCastle\Curl\Body;
 use CloudCastle\Curl\Exception\JsonException;
 use CloudCastle\Curl\Exception\RequestException;
+use CloudCastle\Curl\UploadFile;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -128,6 +129,54 @@ final class BodyTest extends TestCase
 
         self::assertStringContainsString('a=1', $preview);
         self::assertStringContainsString('f=@' . $this->file, $preview);
+    }
+
+    public function testMultipartSpreadsListIntoIndexedFields(): void
+    {
+        $body = Body::multipart([], ['docs' => [$this->file, $this->file], 'avatar' => $this->file]);
+        $fields = $body->postFields();
+
+        self::assertIsArray($fields);
+        self::assertArrayHasKey('docs[0]', $fields);
+        self::assertArrayHasKey('docs[1]', $fields);
+        self::assertInstanceOf(\CURLFile::class, $fields['docs[0]']);
+        self::assertInstanceOf(\CURLFile::class, $fields['docs[1]']);
+        // поле после списка не должно теряться при переходе к следующей итерации
+        self::assertArrayHasKey('avatar', $fields);
+    }
+
+    public function testMultipartAcceptsUploadFileWithMimeAndName(): void
+    {
+        $body = Body::multipart([], ['doc' => UploadFile::fromPath($this->file, 'application/pdf', 'report.pdf')]);
+        $fields = $body->postFields();
+
+        self::assertIsArray($fields);
+        self::assertInstanceOf(\CURLFile::class, $fields['doc']);
+        self::assertSame('application/pdf', $fields['doc']->getMimeType());
+        self::assertSame('report.pdf', $fields['doc']->getPostFilename());
+    }
+
+    public function testMultipartAcceptsInMemoryFile(): void
+    {
+        $body = Body::multipart([], ['blob' => UploadFile::fromString('bytes', 'blob.bin', 'text/plain')]);
+        $fields = $body->postFields();
+
+        self::assertIsArray($fields);
+        self::assertInstanceOf(\CURLStringFile::class, $fields['blob']);
+        self::assertSame('bytes', $fields['blob']->data);
+    }
+
+    public function testMultipartPreviewListsInMemoryFileByName(): void
+    {
+        $preview = Body::multipart([], ['blob' => UploadFile::fromString('bytes', 'blob.bin')])->preview();
+
+        self::assertStringContainsString('blob=@blob.bin', $preview);
+    }
+
+    public function testMultipartRejectsUnreadableFileInList(): void
+    {
+        $this->expectException(RequestException::class);
+        Body::multipart([], ['docs' => [$this->file, '/no/such/file']]);
     }
 
     public function testFromFileStreamsUpload(): void

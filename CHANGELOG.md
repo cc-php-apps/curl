@@ -11,6 +11,30 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-09-03
+
+### Добавлено
+
+- Загрузка файлов через `UploadFile`: файл с диска (`fromPath`) или из памяти
+  (`fromString`), задание MIME-типа части и отправляемого имени файла.
+- `Body::multipart()` и `PendingRequest::withMultipart()` принимают путь,
+  `UploadFile` или список значений; несколько файлов в одном поле
+  разворачиваются в `имя[0]`, `имя[1]`, … Поддержка `CURLStringFile` в
+  предпросмотре тела и экспорте команды `curl`.
+- Разбор тела ответа: `Response::xml()`, `Response::yaml()`, `Response::neon()`
+  и `Response::parsed()` с автоопределением формата по `Content-Type` и
+  содержимому. Перечисление `BodyFormat` и исключение `ResponseFormatException`
+  (в том числе при противоречии заголовка и содержимого).
+- `Response` реализует `Stringable`: приведение к строке возвращает тело ответа.
+
+### Изменено
+
+- `Response::json()` переведён на `cloud-castle/parser-json` (поведение
+  сохранено, единый стек разбора форматов).
+- Добавлены зависимости `cloud-castle/parser-json`, `cloud-castle/parser-xml`,
+  `cloud-castle/parser-yaml`, `cloud-castle/parser-neon` для разбора тела
+  ответа; сетевой слой по-прежнему требует только `ext-curl`.
+
 ## [1.0.0] - 2026-09-02
 
 ### Добавлено

@@ -4,8 +4,499 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a8fd366d0149a8fed7806efb21bc2d7b",
-    "packages": [],
+    "content-hash": "a0fe918890869c0a6fa25a523f58dc89",
+    "packages": [
+        {
+            "name": "cloud-castle/parser-json",
+            "version": "v1.1.1",
+            "source": {
+                "type": "git",
+                "url": "https://gitverse.ru/cloud-castle/parser-json",
+                "reference": "8bc7377ab713014a36fe619c437b1a93e2edbea2"
+            },
+            "require": {
+                "ext-json": "*",
+                "php": ">=8.1",
+                "psr/http-client": "^1.0",
+                "psr/http-factory": "^1.0",
+                "psr/http-message": "^1.1 || ^2.0"
+            },
+            "require-dev": {
+                "deptrac/deptrac": "^3.0 || ^4.0",
+                "ergebnis/composer-normalize": "^2.45",
+                "friendsofphp/php-cs-fixer": "^3.75",
+                "icanhazstring/composer-unused": "^0.9",
+                "infection/infection": "^0.29 || ^0.33",
+                "laminas/laminas-json": "^3.5",
+                "nette/utils": "^4.0",
+                "nyholm/psr7": "^1.8",
+                "php-parallel-lint/php-parallel-lint": "^1.4",
+                "phpmd/phpmd": "^2.15",
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan": "^1.12 || ^2.1",
+                "phpstan/phpstan-deprecation-rules": "^1.2 || ^2.0",
+                "phpstan/phpstan-phpunit": "^1.4 || ^2.0",
+                "phpstan/phpstan-strict-rules": "^1.6 || ^2.0",
+                "phpunit/phpunit": "^10.5 || ^11.5",
+                "psalm/plugin-phpunit": "^0.19 || ^0.20",
+                "rector/rector": "^1.2 || ^2.0",
+                "roave/security-advisories": "dev-latest",
+                "squizlabs/php_codesniffer": "^3.12 || ^4.0",
+                "symfony/serializer": "^6.4",
+                "vimeo/psalm": "^6.0",
+                "webmozart/assert": "^1.11"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "1.0-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CloudCastle\\Parser\\Json\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "CloudCastle",
+                    "email": "alex-4-17@yandex.ru",
+                    "homepage": "https://gitverse.ru/cloud-castle"
+                }
+            ],
+            "description": "Безопасный разбор и сериализация JSON для PHP 8.1+: исключения вместо тихого null, лимит глубины, безопасные дефолты кодирования и типизированные помощники. Единственная зависимость — ext-json.",
+            "homepage": "https://packagist.org/packages/cloud-castle/parser-json",
+            "keywords": [
+                "cloud-castle",
+                "decode",
+                "encode",
+                "json",
+                "parser",
+                "parser-json",
+                "php",
+                "php8"
+            ],
+            "support": {
+                "docs": "https://gitverse.ru/cloud-castle/parser-json",
+                "email": "alex-4-17@yandex.ru",
+                "issues": "https://gitverse.ru/cloud-castle/parser-json/issues",
+                "source": "https://gitverse.ru/cloud-castle/parser-json"
+            },
+            "time": "2026-07-24T11:17:02+00:00"
+        },
+        {
+            "name": "cloud-castle/parser-neon",
+            "version": "v1.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://gitverse.ru/cloud-castle/parser-neon",
+                "reference": "cc3b069275a73b42adc94cd6b160586f861ad94e"
+            },
+            "require": {
+                "php": ">=8.1",
+                "psr/http-client": "^1.0",
+                "psr/http-factory": "^1.0",
+                "psr/http-message": "^1.1 || ^2.0"
+            },
+            "require-dev": {
+                "deptrac/deptrac": "^3.0 || ^4.0",
+                "ergebnis/composer-normalize": "^2.45",
+                "friendsofphp/php-cs-fixer": "^3.75",
+                "icanhazstring/composer-unused": "^0.9",
+                "infection/infection": "^0.29 || ^0.33",
+                "mustangostang/spyc": "^0.6",
+                "nette/neon": "^3.4",
+                "nyholm/psr7": "^1.8",
+                "php-parallel-lint/php-parallel-lint": "^1.4",
+                "phpmd/phpmd": "^2.15",
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan": "^1.12 || ^2.1",
+                "phpstan/phpstan-deprecation-rules": "^1.2 || ^2.0",
+                "phpstan/phpstan-phpunit": "^1.4 || ^2.0",
+                "phpstan/phpstan-strict-rules": "^1.6 || ^2.0",
+                "phpunit/phpunit": "^10.5 || ^11.5",
+                "psalm/plugin-phpunit": "^0.19 || ^0.20",
+                "rector/rector": "^1.2 || ^2.0",
+                "roave/security-advisories": "dev-latest",
+                "squizlabs/php_codesniffer": "^3.12 || ^4.0",
+                "symfony/yaml": "^6.4",
+                "vimeo/psalm": "^6.0",
+                "webmozart/assert": "^1.11"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "1.0-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CloudCastle\\Parser\\Neon\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "CloudCastle",
+                    "email": "alex-4-17@yandex.ru",
+                    "homepage": "https://gitverse.ru/cloud-castle"
+                }
+            ],
+            "description": "Безопасный разбор и сериализация NEON для PHP 8.1+ без зависимостей: block + inline, только данные (нет entity/объектов), fail-loud, двунаправленность.",
+            "homepage": "https://packagist.org/packages/cloud-castle/parser-neon",
+            "keywords": [
+                "cloud-castle",
+                "config",
+                "neon",
+                "parser",
+                "parser-neon",
+                "php",
+                "php8",
+                "security"
+            ],
+            "support": {
+                "docs": "https://gitverse.ru/cloud-castle/parser-neon",
+                "email": "alex-4-17@yandex.ru",
+                "issues": "https://gitverse.ru/cloud-castle/parser-neon/issues",
+                "source": "https://gitverse.ru/cloud-castle/parser-neon"
+            },
+            "time": "2026-07-22T10:31:31+00:00"
+        },
+        {
+            "name": "cloud-castle/parser-xml",
+            "version": "v1.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://gitverse.ru/cloud-castle/parser-xml",
+                "reference": "700e72e3a9a82b03c91c581bbe720e293745c7eb"
+            },
+            "require": {
+                "ext-dom": "*",
+                "ext-libxml": "*",
+                "php": ">=8.1",
+                "psr/http-client": "^1.0",
+                "psr/http-factory": "^1.0",
+                "psr/http-message": "^1.1 || ^2.0"
+            },
+            "require-dev": {
+                "deptrac/deptrac": "^3.0 || ^4.0",
+                "ergebnis/composer-normalize": "^2.45",
+                "friendsofphp/php-cs-fixer": "^3.75",
+                "icanhazstring/composer-unused": "^0.9",
+                "infection/infection": "^0.29 || ^0.33",
+                "nyholm/psr7": "^1.8",
+                "php-parallel-lint/php-parallel-lint": "^1.4",
+                "phpmd/phpmd": "^2.15",
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan": "^1.12 || ^2.1",
+                "phpstan/phpstan-deprecation-rules": "^1.2 || ^2.0",
+                "phpstan/phpstan-phpunit": "^1.4 || ^2.0",
+                "phpstan/phpstan-strict-rules": "^1.6 || ^2.0",
+                "phpunit/phpunit": "^10.5 || ^11.5",
+                "psalm/plugin-phpunit": "^0.19 || ^0.20",
+                "rector/rector": "^1.2 || ^2.0",
+                "roave/security-advisories": "dev-latest",
+                "sabre/xml": "^4.0",
+                "squizlabs/php_codesniffer": "^3.12 || ^4.0",
+                "symfony/serializer": "^6.4",
+                "vimeo/psalm": "^6.0",
+                "webmozart/assert": "^1.11"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "1.0-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CloudCastle\\Parser\\Xml\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "CloudCastle",
+                    "email": "alex-4-17@yandex.ru",
+                    "homepage": "https://gitverse.ru/cloud-castle"
+                }
+            ],
+            "description": "Безопасный разбор и построение XML для PHP 8.1+ с защитой от XXE (отклонение DOCTYPE), fail-loud и двунаправленным маппингом XML↔массив. Единственная зависимость — ext-dom.",
+            "homepage": "https://packagist.org/packages/cloud-castle/parser-xml",
+            "keywords": [
+                "cloud-castle",
+                "dom",
+                "parser",
+                "parser-xml",
+                "php",
+                "php8",
+                "security",
+                "xml",
+                "xxe"
+            ],
+            "support": {
+                "docs": "https://gitverse.ru/cloud-castle/parser-xml",
+                "email": "alex-4-17@yandex.ru",
+                "issues": "https://gitverse.ru/cloud-castle/parser-xml/issues",
+                "source": "https://gitverse.ru/cloud-castle/parser-xml"
+            },
+            "time": "2026-07-22T09:42:08+00:00"
+        },
+        {
+            "name": "cloud-castle/parser-yaml",
+            "version": "v1.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://gitverse.ru/cloud-castle/parser-yaml",
+                "reference": "2be14c528d611e6d2e006371139128b48b7828ca"
+            },
+            "require": {
+                "php": ">=8.1",
+                "psr/http-client": "^1.0",
+                "psr/http-factory": "^1.0",
+                "psr/http-message": "^1.1 || ^2.0"
+            },
+            "require-dev": {
+                "dallgoot/yaml": "^1.0",
+                "deptrac/deptrac": "^3.0 || ^4.0",
+                "ergebnis/composer-normalize": "^2.45",
+                "friendsofphp/php-cs-fixer": "^3.75",
+                "icanhazstring/composer-unused": "^0.9",
+                "infection/infection": "^0.29 || ^0.33",
+                "mustangostang/spyc": "^0.6",
+                "nyholm/psr7": "^1.8",
+                "php-parallel-lint/php-parallel-lint": "^1.4",
+                "phpmd/phpmd": "^2.15",
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan": "^1.12 || ^2.1",
+                "phpstan/phpstan-deprecation-rules": "^1.2 || ^2.0",
+                "phpstan/phpstan-phpunit": "^1.4 || ^2.0",
+                "phpstan/phpstan-strict-rules": "^1.6 || ^2.0",
+                "phpunit/phpunit": "^10.5 || ^11.5",
+                "psalm/plugin-phpunit": "^0.19 || ^0.20",
+                "rector/rector": "^1.2 || ^2.0",
+                "roave/security-advisories": "dev-latest",
+                "squizlabs/php_codesniffer": "^3.12 || ^4.0",
+                "symfony/yaml": "^6.4",
+                "vimeo/psalm": "^6.0",
+                "webmozart/assert": "^1.11"
+            },
+            "suggest": {
+                "ext-yaml": "Ускоренный нативный разбор YAML"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "1.0-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CloudCastle\\Parser\\Yaml\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "CloudCastle",
+                    "email": "alex-4-17@yandex.ru",
+                    "homepage": "https://gitverse.ru/cloud-castle"
+                }
+            ],
+            "description": "Безопасный разбор и сериализация блочного YAML для PHP 8.1+ без ext-yaml: только данные (нет тегов/якорей/объектов), fail-loud, двунаправленность. Нулевые зависимости.",
+            "homepage": "https://packagist.org/packages/cloud-castle/parser-yaml",
+            "keywords": [
+                "cloud-castle",
+                "config",
+                "parser",
+                "parser-yaml",
+                "php",
+                "php8",
+                "security",
+                "yaml"
+            ],
+            "support": {
+                "docs": "https://gitverse.ru/cloud-castle/parser-yaml",
+                "email": "alex-4-17@yandex.ru",
+                "issues": "https://gitverse.ru/cloud-castle/parser-yaml/issues",
+                "source": "https://gitverse.ru/cloud-castle/parser-yaml"
+            },
+            "time": "2026-07-22T10:16:11+00:00"
+        },
+        {
+            "name": "psr/http-client",
+            "version": "1.0.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/http-client.git",
+                "reference": "bb5906edc1c324c9a05aa0873d40117941e5fa90"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/http-client/zipball/bb5906edc1c324c9a05aa0873d40117941e5fa90",
+                "reference": "bb5906edc1c324c9a05aa0873d40117941e5fa90",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.0 || ^8.0",
+                "psr/http-message": "^1.0 || ^2.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.0.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Psr\\Http\\Client\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "PHP-FIG",
+                    "homepage": "https://www.php-fig.org/"
+                }
+            ],
+            "description": "Common interface for HTTP clients",
+            "homepage": "https://github.com/php-fig/http-client",
+            "keywords": [
+                "http",
+                "http-client",
+                "psr",
+                "psr-18"
+            ],
+            "support": {
+                "source": "https://github.com/php-fig/http-client"
+            },
+            "time": "2023-09-23T14:17:50+00:00"
+        },
+        {
+            "name": "psr/http-factory",
+            "version": "1.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/http-factory.git",
+                "reference": "2b4765fddfe3b508ac62f829e852b1501d3f6e8a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/http-factory/zipball/2b4765fddfe3b508ac62f829e852b1501d3f6e8a",
+                "reference": "2b4765fddfe3b508ac62f829e852b1501d3f6e8a",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.1",
+                "psr/http-message": "^1.0 || ^2.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.0.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Psr\\Http\\Message\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "PHP-FIG",
+                    "homepage": "https://www.php-fig.org/"
+                }
+            ],
+            "description": "PSR-17: Common interfaces for PSR-7 HTTP message factories",
+            "keywords": [
+                "factory",
+                "http",
+                "message",
+                "psr",
+                "psr-17",
+                "psr-7",
+                "request",
+                "response"
+            ],
+            "support": {
+                "source": "https://github.com/php-fig/http-factory"
+            },
+            "time": "2024-04-15T12:06:14+00:00"
+        },
+        {
+            "name": "psr/http-message",
+            "version": "2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/http-message.git",
+                "reference": "402d35bcb92c70c026d1a6a9883f06b2ead23d71"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/http-message/zipball/402d35bcb92c70c026d1a6a9883f06b2ead23d71",
+                "reference": "402d35bcb92c70c026d1a6a9883f06b2ead23d71",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.2 || ^8.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "2.0.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Psr\\Http\\Message\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "PHP-FIG",
+                    "homepage": "https://www.php-fig.org/"
+                }
+            ],
+            "description": "Common interface for HTTP messages",
+            "homepage": "https://github.com/php-fig/http-message",
+            "keywords": [
+                "http",
+                "http-message",
+                "psr",
+                "psr-7",
+                "request",
+                "response"
+            ],
+            "support": {
+                "source": "https://github.com/php-fig/http-message/tree/2.0"
+            },
+            "time": "2023-04-04T09:54:51+00:00"
+        }
+    ],
     "packages-dev": [
         {
             "name": "amphp/amp",
@@ -4942,114 +5433,6 @@
                 "source": "https://github.com/php-fig/event-dispatcher/tree/1.0.0"
             },
             "time": "2019-01-08T18:20:26+00:00"
-        },
-        {
-            "name": "psr/http-factory",
-            "version": "1.1.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/php-fig/http-factory.git",
-                "reference": "2b4765fddfe3b508ac62f829e852b1501d3f6e8a"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/php-fig/http-factory/zipball/2b4765fddfe3b508ac62f829e852b1501d3f6e8a",
-                "reference": "2b4765fddfe3b508ac62f829e852b1501d3f6e8a",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=7.1",
-                "psr/http-message": "^1.0 || ^2.0"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "1.0.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Psr\\Http\\Message\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "PHP-FIG",
-                    "homepage": "https://www.php-fig.org/"
-                }
-            ],
-            "description": "PSR-17: Common interfaces for PSR-7 HTTP message factories",
-            "keywords": [
-                "factory",
-                "http",
-                "message",
-                "psr",
-                "psr-17",
-                "psr-7",
-                "request",
-                "response"
-            ],
-            "support": {
-                "source": "https://github.com/php-fig/http-factory"
-            },
-            "time": "2024-04-15T12:06:14+00:00"
-        },
-        {
-            "name": "psr/http-message",
-            "version": "2.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/php-fig/http-message.git",
-                "reference": "402d35bcb92c70c026d1a6a9883f06b2ead23d71"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/php-fig/http-message/zipball/402d35bcb92c70c026d1a6a9883f06b2ead23d71",
-                "reference": "402d35bcb92c70c026d1a6a9883f06b2ead23d71",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^7.2 || ^8.0"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "2.0.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Psr\\Http\\Message\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "PHP-FIG",
-                    "homepage": "https://www.php-fig.org/"
-                }
-            ],
-            "description": "Common interface for HTTP messages",
-            "homepage": "https://github.com/php-fig/http-message",
-            "keywords": [
-                "http",
-                "http-message",
-                "psr",
-                "psr-7",
-                "request",
-                "response"
-            ],
-            "support": {
-                "source": "https://github.com/php-fig/http-message/tree/2.0"
-            },
-            "time": "2023-04-04T09:54:51+00:00"
         },
         {
             "name": "psr/log",
