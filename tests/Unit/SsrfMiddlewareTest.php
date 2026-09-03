@@ -50,6 +50,50 @@ final class SsrfMiddlewareTest extends SimulatedTestCase
         self::assertSame(200, $response->status());
     }
 
+    public function testPinsResolvedAddressIntoOptions(): void
+    {
+        CurlSimulator::setDns(['93.184.216.34', '93.184.216.35']);
+        $captured = null;
+
+        (new SsrfMiddleware())->process(
+            $this->request(),
+            function (Request $r) use (&$captured): Response {
+                $captured = $r;
+
+                return $this->ok();
+            },
+        );
+
+        self::assertInstanceOf(Request::class, $captured);
+        $expected = ['example.com:443:93.184.216.34,93.184.216.35'];
+        self::assertSame($expected, $captured->options()->resolve());
+    }
+
+    public function testDoesNotPinAddressForIpLiteral(): void
+    {
+        $captured = null;
+        $request = new Request(
+            'GET',
+            Uri::parse('https://93.184.216.34/'),
+            new Headers(),
+            null,
+            null,
+            new RequestOptions(),
+        );
+
+        (new SsrfMiddleware())->process(
+            $request,
+            function (Request $r) use (&$captured): Response {
+                $captured = $r;
+
+                return $this->ok();
+            },
+        );
+
+        self::assertInstanceOf(Request::class, $captured);
+        self::assertSame([], $captured->options()->resolve());
+    }
+
     public function testBlocksPrivateRequest(): void
     {
         CurlSimulator::setDns(['127.0.0.1']);

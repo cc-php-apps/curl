@@ -49,9 +49,9 @@ final class MiddlewareStack
      *
      * @param HandlerInterface $handler завершающий обработчик
      *
-     * @return callable(Request): Response собранный конвейер
+     * @return \Closure(Request): Response собранный конвейер
      */
-    public function resolve(HandlerInterface $handler): callable
+    public function resolve(HandlerInterface $handler): \Closure
     {
         $next = static fn (Request $request): Response => $handler->handle($request);
 

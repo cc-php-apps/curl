@@ -29,6 +29,18 @@ use CloudCastle\Curl\Timing;
 final class CurlHandler implements HandlerInterface
 {
     /**
+     * Переиспользуемый дескриптор cURL.
+     *
+     * Сохраняется между обменами: `curl_reset` очищает опции, но не рвёт
+     * TCP/TLS-соединения — cURL держит их в своём пуле, поэтому повторные запросы
+     * к тому же хосту переиспользуют соединение (keep-alive) без нового
+     * рукопожатия. Опции безопасности (проверка TLS и прочее) выставляются заново
+     * на каждом обмене {@see CurlConfigurator::configure()}, так что сброс не
+     * ослабляет защиту.
+     */
+    private ?\CurlHandle $handle = null;
+
+    /**
      * @param CurlConfigurator $configurator сборщик опций cURL
      * @param Redactor $redactor редактор секретов для сообщений об ошибках
      */
@@ -39,16 +51,23 @@ final class CurlHandler implements HandlerInterface
     }
 
     /**
+     * Освободить переиспользуемый дескриптор при уничтожении обработчика.
+     *
+     * `curl_close()` не вызывается: с PHP 8.0 функция бездействует, а с 8.5
+     * объявлена устаревшей — сброс ссылки отдаёт ресурс сборщику мусора.
+     */
+    public function __destruct()
+    {
+        $this->handle = null;
+    }
+
+    /**
      * {@inheritDoc}
      */
     #[\Override]
     public function handle(Request $request): Response
     {
-        $handle = curl_init();
-
-        if ($handle === false) {
-            throw NetworkException::initFailed();
-        }
+        $handle = $this->acquireHandle();
 
         $accumulator = new ResponseAccumulator(
             $request->options()->maxResponseSize(),
@@ -61,12 +80,40 @@ final class CurlHandler implements HandlerInterface
         try {
             $result = $this->exchange($handle, $request, $accumulator, $upload);
         } finally {
-            unset($handle);
             $accumulator->close();
             $this->closeUpload($upload);
         }
 
         return $this->finish($request, $accumulator, $result);
+    }
+
+    /**
+     * Получить дескриптор cURL для обмена.
+     *
+     * Существующий дескриптор переиспользуется после `curl_reset` (сохраняя пул
+     * соединений для keep-alive); при первом обращении создаётся новый.
+     *
+     * @return \CurlHandle готовый к настройке дескриптор
+     *
+     * @throws NetworkException если создать дескриптор не удалось
+     */
+    private function acquireHandle(): \CurlHandle
+    {
+        if ($this->handle instanceof \CurlHandle) {
+            curl_reset($this->handle);
+
+            return $this->handle;
+        }
+
+        $handle = curl_init();
+
+        if ($handle === false) {
+            throw NetworkException::initFailed();
+        }
+
+        $this->handle = $handle;
+
+        return $handle;
     }
 
     /**

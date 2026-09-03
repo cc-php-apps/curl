@@ -26,6 +26,13 @@ use CloudCastle\Curl\Middleware\SsrfMiddleware;
 final class Client
 {
     /**
+     * Собранный конвейер, вычисляемый один раз на экземпляр.
+     *
+     * @var \Closure(Request): Response
+     */
+    private readonly \Closure $pipeline;
+
+    /**
      * @param HandlerInterface $handler завершающий обработчик обмена
      * @param MiddlewareStack $stack конвейер middleware
      * @param RequestOptions $options настройки выполнения по умолчанию
@@ -37,6 +44,7 @@ final class Client
         private readonly RequestOptions $options = new RequestOptions(),
         private readonly Headers $headers = new Headers(['User-Agent' => 'cloud-castle/curl']),
     ) {
+        $this->pipeline = $stack->resolve($handler);
     }
 
     /**
@@ -56,7 +64,13 @@ final class Client
             ...[new SsrfMiddleware()],
         );
 
-        return new self(new CurlHandler(), $stack, $options ?? new RequestOptions());
+        $options ??= new RequestOptions();
+
+        if (!$options->share() instanceof ShareHandle) {
+            $options = $options->with(share: new ShareHandle());
+        }
+
+        return new self(new CurlHandler(), $stack, $options);
     }
 
     /**
@@ -100,9 +114,7 @@ final class Client
      */
     public function send(Request $request): Response
     {
-        $pipeline = $this->stack->resolve($this->handler);
-
-        return $pipeline($request);
+        return ($this->pipeline)($request);
     }
 
     /**

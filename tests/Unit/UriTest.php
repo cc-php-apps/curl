@@ -36,6 +36,21 @@ final class UriTest extends TestCase
         self::assertNull(Uri::parse('https://example.com/')->port());
     }
 
+    public function testEffectivePortUsesExplicitPort(): void
+    {
+        self::assertSame(8443, Uri::parse('https://example.com:8443/')->effectivePort());
+    }
+
+    public function testEffectivePortDefaultsToHttpsPort(): void
+    {
+        self::assertSame(443, Uri::parse('https://example.com/')->effectivePort());
+    }
+
+    public function testEffectivePortDefaultsToHttpPort(): void
+    {
+        self::assertSame(80, Uri::parse('http://example.com/')->effectivePort());
+    }
+
     public function testMalformedUrlThrows(): void
     {
         $this->expectException(RequestException::class);

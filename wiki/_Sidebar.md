@@ -19,6 +19,7 @@
 - [Стриминг](docs/ru/Feature-Streaming.md)
 - [Загрузка файлов](docs/ru/Feature-Uploads.md)
 - [Разбор ответа](docs/ru/Feature-Parsing.md)
+- [Производительность](docs/ru/Feature-Performance.md)
 - [Ретраи](docs/ru/Feature-Retries.md)
 - [Редиректы](docs/ru/Feature-Redirects.md)
 - [SSRF](docs/ru/Feature-Ssrf.md)

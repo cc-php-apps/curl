@@ -14,6 +14,7 @@
 | Потоковая передача | [Стриминг](Feature-Streaming.md) | загрузка/выгрузка без буфера, докачка, прогресс |
 | Загрузка файлов | [Загрузка файлов](Feature-Uploads.md) | multipart, несколько файлов, MIME/имя, из памяти |
 | Разбор ответа | [Разбор ответа](Feature-Parsing.md) | JSON/XML/YAML/NEON, автоопределение формата |
+| Производительность | [Производительность](Feature-Performance.md) | keep-alive, общий DNS/TLS-кэш, единый резолв SSRF |
 | Ретраи | [Ретраи](Feature-Retries.md) | экспоненциальный backoff + `Retry-After` |
 | Перенаправления | [Редиректы](Feature-Redirects.md) | ручные хопы с повторной проверкой SSRF |
 | Защита от SSRF | [SSRF](Feature-Ssrf.md) | блок приватных сетей на каждом хопе |

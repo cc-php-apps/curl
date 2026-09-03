@@ -99,6 +99,16 @@ final class Uri implements \Stringable
     }
 
     /**
+     * Эффективный порт: заданный явно либо порт схемы по умолчанию.
+     *
+     * @return int порт (`443` для `https`, иначе `80`)
+     */
+    public function effectivePort(): int
+    {
+        return $this->port ?? ($this->scheme === 'https' ? 443 : 80);
+    }
+
+    /**
      * Учётные данные URI (`user:pass`).
      *
      * @return string учётные данные или пустая строка

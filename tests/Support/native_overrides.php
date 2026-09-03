@@ -20,10 +20,27 @@ namespace CloudCastle\Curl\Handler {
     function curl_init(?string $url = null): \CurlHandle|false
     {
         if (CurlSimulator::isActive()) {
-            return CurlSimulator::initFails() ? false : \curl_init($url);
+            if (CurlSimulator::initFails()) {
+                return false;
+            }
+
+            CurlSimulator::recordInit();
+
+            return \curl_init($url);
         }
 
         return \curl_init($url);
+    }
+
+    function curl_reset(\CurlHandle $handle): void
+    {
+        if (CurlSimulator::isActive()) {
+            CurlSimulator::resetHandle($handle);
+
+            return;
+        }
+
+        \curl_reset($handle);
     }
 
     /**

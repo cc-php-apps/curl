@@ -39,7 +39,13 @@ final class SsrfMiddleware implements MiddlewareInterface
         $options = $request->options();
 
         if ($options->ssrfProtection()) {
-            $this->guard->assertAllowed($request->uri(), $options->allowsPrivateNetwork());
+            $uri = $request->uri();
+            $addresses = $this->guard->assertAllowed($uri, $options->allowsPrivateNetwork());
+
+            if ($addresses !== null) {
+                $entry = $uri->host() . ':' . $uri->effectivePort() . ':' . implode(',', $addresses);
+                $request = $request->withOptions($options->with(resolve: [$entry]));
+            }
         }
 
         return $next($request);

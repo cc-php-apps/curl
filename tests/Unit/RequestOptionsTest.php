@@ -33,6 +33,7 @@ final class RequestOptionsTest extends TestCase
         self::assertNull($options->proxy());
         self::assertNull($options->forceIpVersion());
         self::assertNull($options->share());
+        self::assertSame([], $options->resolve());
         self::assertSame(0, $options->retry()->maxRetries());
         self::assertTrue($options->tls()->verifiesPeer());
     }
@@ -64,8 +65,10 @@ final class RequestOptionsTest extends TestCase
             tls: Tls::insecure(),
             proxy: $proxy,
             forceIpVersion: CURL_IPRESOLVE_V4,
+            resolve: ['example.com:443:93.184.216.34'],
         );
 
+        self::assertSame(['example.com:443:93.184.216.34'], $options->resolve());
         self::assertSame(1.0, $options->timeout());
         self::assertSame(2.0, $options->connectTimeout());
         self::assertFalse($options->followsRedirects());

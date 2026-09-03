@@ -20,18 +20,31 @@ final class SsrfGuardTest extends SimulatedTestCase
         self::assertSame(['http', 'https'], (new SsrfGuard())->allowedSchemes());
     }
 
-    public function testAllowsPublicAddress(): void
+    public function testAllowsPublicAddressAndReturnsCheckedIps(): void
+    {
+        CurlSimulator::setDns(['93.184.216.34', '93.184.216.35']);
+
+        $addresses = (new SsrfGuard())->assertAllowed(Uri::parse('https://example.com/'), false);
+
+        self::assertSame(['93.184.216.34', '93.184.216.35'], $addresses);
+    }
+
+    public function testAllowsIpLiteralWithoutDnsReturnsNull(): void
+    {
+        self::assertNull((new SsrfGuard())->assertAllowed(Uri::parse('https://93.184.216.34/'), false));
+    }
+
+    public function testBlocksPrivateIpLiteral(): void
+    {
+        $this->expectException(SsrfException::class);
+        (new SsrfGuard())->assertAllowed(Uri::parse('https://127.0.0.1/'), false);
+    }
+
+    public function testReturnsNullWhenPrivateNetworkAllowed(): void
     {
         CurlSimulator::setDns(['93.184.216.34']);
 
-        $this->expectNotToPerformAssertions();
-        (new SsrfGuard())->assertAllowed(Uri::parse('https://example.com/'), false);
-    }
-
-    public function testAllowsIpLiteralWithoutDns(): void
-    {
-        $this->expectNotToPerformAssertions();
-        (new SsrfGuard())->assertAllowed(Uri::parse('https://93.184.216.34/'), false);
+        self::assertNull((new SsrfGuard())->assertAllowed(Uri::parse('https://example.com/'), true));
     }
 
     public function testBlocksMissingHost(): void

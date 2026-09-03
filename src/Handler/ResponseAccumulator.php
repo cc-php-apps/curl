@@ -20,6 +20,13 @@ use CloudCastle\Curl\Exception\CurlException;
 final class ResponseAccumulator
 {
     /**
+     * Обработчик чанков тела или `null` (предвычислен, чтобы не проверять тип на каждый чанк).
+     *
+     * @var (callable(string): void)|null
+     */
+    private readonly mixed $chunkHandler;
+
+    /**
      * @var list<string> накопленные строки заголовков (с завершающими CRLF)
      */
     private array $headerLines = [];
@@ -33,7 +40,11 @@ final class ResponseAccumulator
     /** Признак превышения лимита размера. */
     private bool $overflowed = false;
 
-    /** Открытый файловый ресурс приёмника или `null`. */
+    /**
+     * Открытый файловый ресурс приёмника или `null`.
+     *
+     * @var resource|null
+     */
     private mixed $sinkStream = null;
 
     /**
@@ -48,6 +59,8 @@ final class ResponseAccumulator
         private readonly mixed $sink = null,
         bool $append = false,
     ) {
+        $this->chunkHandler = is_callable($sink) ? $sink : null;
+
         if (is_string($sink)) {
             $stream = @fopen($sink, $append ? 'ab' : 'wb');
 
@@ -91,13 +104,13 @@ final class ResponseAccumulator
             return -1;
         }
 
-        if (\is_callable($this->sink)) {
-            ($this->sink)($chunk);
+        if ($this->chunkHandler !== null) {
+            ($this->chunkHandler)($chunk);
 
             return $length;
         }
 
-        if (\is_resource($this->sinkStream)) {
+        if ($this->sinkStream !== null) {
             fwrite($this->sinkStream, $chunk);
 
             return $length;
