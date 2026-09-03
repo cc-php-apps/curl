@@ -331,4 +331,25 @@ final class CurlOptionsBuilderTest extends TestCase
     {
         self::assertArrayNotHasKey(CURLOPT_SHARE, $this->builder->build($this->request()));
     }
+
+    public function testReusesConstantOptionsForSameSettings(): void
+    {
+        $options = new RequestOptions(timeout: 12.0);
+
+        $first = $this->builder->build($this->request('GET', null, null, $options));
+        $second = $this->builder->build($this->request('POST', null, null, $options));
+
+        self::assertSame(12000, $first[CURLOPT_TIMEOUT_MS]);
+        self::assertSame(12000, $second[CURLOPT_TIMEOUT_MS]);
+        self::assertTrue($second[CURLOPT_SSL_VERIFYPEER]);
+    }
+
+    public function testRebuildsConstantOptionsForDifferentSettings(): void
+    {
+        $slow = $this->builder->build($this->request('GET', null, null, new RequestOptions(timeout: 5.0)));
+        $fast = $this->builder->build($this->request('GET', null, null, new RequestOptions(timeout: 20.0)));
+
+        self::assertSame(5000, $slow[CURLOPT_TIMEOUT_MS]);
+        self::assertSame(20000, $fast[CURLOPT_TIMEOUT_MS]);
+    }
 }

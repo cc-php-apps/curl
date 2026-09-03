@@ -26,7 +26,24 @@ use CloudCastle\Curl\Tls;
 final class CurlOptionsBuilder
 {
     /**
+     * Настройки выполнения, для которых закэширована постоянная часть опций.
+     */
+    private ?RequestOptions $cachedOptions = null;
+
+    /**
+     * Закэшированная постоянная часть опций (TLS, передача, прокси).
+     *
+     * @var array<int, mixed>
+     */
+    private array $constantOptions = [];
+
+    /**
      * Построить опции cURL для запроса.
+     *
+     * Постоянная для клиента часть (TLS, таймауты, версия протокола, прокси)
+     * зависит только от {@see RequestOptions} и на протяжении жизни клиента не
+     * меняется, поэтому вычисляется один раз и переиспользуется — на каждый
+     * запрос пересобирается лишь переменная часть (адрес, метод, заголовки, тело).
      *
      * @param Request $request исходящий запрос
      *
@@ -38,11 +55,28 @@ final class CurlOptionsBuilder
         $options += $this->headerOption($request);
         $options += $this->body($request->body());
         $options += $this->auth($request->auth());
-        $options += $this->tls($request->options()->tls());
-        $options += $this->transfer($request->options());
-        $options += $this->proxyOptions($request->options()->proxy());
+        $options += $this->constant($request->options());
 
         return $options + $this->resume($request->resumeFrom());
+    }
+
+    /**
+     * Постоянная часть опций (TLS, передача, прокси) с кэшированием по настройкам.
+     *
+     * @param RequestOptions $options настройки выполнения
+     *
+     * @return array<int, mixed> постоянные опции
+     */
+    private function constant(RequestOptions $options): array
+    {
+        if ($options !== $this->cachedOptions) {
+            $this->cachedOptions = $options;
+            $this->constantOptions = $this->tls($options->tls())
+                + $this->transfer($options)
+                + $this->proxyOptions($options->proxy());
+        }
+
+        return $this->constantOptions;
     }
 
     /**
