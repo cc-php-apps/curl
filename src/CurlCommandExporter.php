@@ -6,6 +6,7 @@ namespace CloudCastle\Curl;
 
 use CloudCastle\Curl\Security\Redactor;
 use CURLFile;
+use CURLStringFile;
 
 /**
  * Экспорт запроса в исполняемую команду `curl` (аналог «Copy as cURL»).
@@ -142,7 +143,7 @@ final class CurlCommandExporter
     /**
      * Аргументы multipart-полей.
      *
-     * @param array<string, string|CURLFile> $fields поля multipart
+     * @param array<string, string|CURLFile|CURLStringFile> $fields поля multipart
      *
      * @return list<string> аргументы `-F`
      */
@@ -151,9 +152,11 @@ final class CurlCommandExporter
         $args = [];
 
         foreach ($fields as $name => $value) {
-            $pair = $value instanceof CURLFile
-                ? $name . '=@' . $value->getFilename()
-                : $name . '=' . $value;
+            $pair = match (true) {
+                $value instanceof CURLFile => $name . '=@' . $value->getFilename(),
+                $value instanceof CURLStringFile => $name . '=@' . $value->postname,
+                default => $name . '=' . $value,
+            };
             $args[] = '-F ' . $this->escape($pair);
         }
 

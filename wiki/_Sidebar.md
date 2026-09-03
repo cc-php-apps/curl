@@ -17,6 +17,8 @@
 - [Share](docs/ru/Feature-Share.md)
 - [Cookie](docs/ru/Feature-Cookies.md)
 - [Стриминг](docs/ru/Feature-Streaming.md)
+- [Загрузка файлов](docs/ru/Feature-Uploads.md)
+- [Разбор ответа](docs/ru/Feature-Parsing.md)
 - [Ретраи](docs/ru/Feature-Retries.md)
 - [Редиректы](docs/ru/Feature-Redirects.md)
 - [SSRF](docs/ru/Feature-Ssrf.md)

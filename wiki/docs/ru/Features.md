@@ -12,6 +12,8 @@
 | Разделяемый дескриптор | [Share](Feature-Share.md) | общий DNS/TLS/cookie-кэш |
 | Cookie (RFC 6265) | [Cookie](Feature-Cookies.md) | разбор, хранение, отправка |
 | Потоковая передача | [Стриминг](Feature-Streaming.md) | загрузка/выгрузка без буфера, докачка, прогресс |
+| Загрузка файлов | [Загрузка файлов](Feature-Uploads.md) | multipart, несколько файлов, MIME/имя, из памяти |
+| Разбор ответа | [Разбор ответа](Feature-Parsing.md) | JSON/XML/YAML/NEON, автоопределение формата |
 | Ретраи | [Ретраи](Feature-Retries.md) | экспоненциальный backoff + `Retry-After` |
 | Перенаправления | [Редиректы](Feature-Redirects.md) | ручные хопы с повторной проверкой SSRF |
 | Защита от SSRF | [SSRF](Feature-Ssrf.md) | блок приватных сетей на каждом хопе |

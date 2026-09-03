@@ -170,8 +170,11 @@ final class PendingRequest
     /**
      * Задать multipart-тело с полями и файлами.
      *
+     * Значение файла — путь (строка), {@see UploadFile} (MIME-тип, имя или данные
+     * из памяти) либо список таких значений для нескольких файлов в одном поле.
+     *
      * @param array<string, string> $fields текстовые поля
-     * @param array<string, string> $files карта «имя поля → путь к файлу»
+     * @param array<string, string|UploadFile|list<string|UploadFile>> $files карта «имя поля → файл(ы)»
      *
      * @return $this этот же конструктор
      */

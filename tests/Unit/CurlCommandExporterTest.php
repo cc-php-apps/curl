@@ -14,6 +14,7 @@ use CloudCastle\Curl\Request;
 use CloudCastle\Curl\RequestOptions;
 use CloudCastle\Curl\Security\Redactor;
 use CloudCastle\Curl\Tls;
+use CloudCastle\Curl\UploadFile;
 use CloudCastle\Curl\Uri;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -126,6 +127,15 @@ final class CurlCommandExporterTest extends TestCase
         } finally {
             @unlink($path);
         }
+    }
+
+    public function testMultipartRendersInMemoryFileByName(): void
+    {
+        $body = Body::multipart([], ['blob' => UploadFile::fromString('bytes', 'blob.bin')]);
+
+        $command = $this->exporter->export($this->request('POST', $body));
+
+        self::assertStringContainsString("-F 'blob=@blob.bin'", $command);
     }
 
     public function testUploadRendered(): void

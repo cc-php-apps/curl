@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CloudCastle\Curl\Tests\Unit;
 
 use CloudCastle\Curl\Exception\JsonException;
+use CloudCastle\Curl\Exception\ResponseFormatException;
 use CloudCastle\Curl\Headers;
 use CloudCastle\Curl\Response;
 use CloudCastle\Curl\Timing;
@@ -80,6 +81,94 @@ final class ResponseTest extends TestCase
     {
         $this->expectException(JsonException::class);
         $this->response(200, 'not json')->json();
+    }
+
+    public function testXmlParses(): void
+    {
+        self::assertSame(['root' => ['a' => '1']], $this->response(200, '<root><a>1</a></root>')->xml());
+    }
+
+    public function testXmlThrowsOnInvalid(): void
+    {
+        $this->expectException(ResponseFormatException::class);
+        $this->response(200, '<broken')->xml();
+    }
+
+    public function testYamlParses(): void
+    {
+        self::assertSame(['a' => 1, 'b' => 'two'], $this->response(200, "a: 1\nb: two")->yaml());
+    }
+
+    public function testYamlThrowsOnInvalid(): void
+    {
+        $this->expectException(ResponseFormatException::class);
+        $this->response(200, "- a\nb: 1")->yaml();
+    }
+
+    public function testNeonParses(): void
+    {
+        self::assertSame(['a' => 1, 'b' => 'two'], $this->response(200, "a: 1\nb: two")->neon());
+    }
+
+    public function testNeonThrowsOnInvalid(): void
+    {
+        $this->expectException(ResponseFormatException::class);
+        $this->response(200, 'a: [1, 2')->neon();
+    }
+
+    public function testToStringReturnsBody(): void
+    {
+        self::assertSame('raw body', (string) $this->response(200, 'raw body'));
+    }
+
+    public function testParsedByContentTypeJson(): void
+    {
+        $response = $this->response(200, '{"a":1}', new Headers(['Content-Type' => 'application/json']));
+
+        self::assertSame(['a' => 1], $response->parsed());
+    }
+
+    public function testParsedByContentTypeXml(): void
+    {
+        $response = $this->response(200, '<root><a>1</a></root>', new Headers(['Content-Type' => 'application/xml']));
+
+        self::assertSame(['root' => ['a' => '1']], $response->parsed());
+    }
+
+    public function testParsedByContentTypeYaml(): void
+    {
+        $response = $this->response(200, 'a: 1', new Headers(['Content-Type' => 'application/x-yaml']));
+
+        self::assertSame(['a' => 1], $response->parsed());
+    }
+
+    public function testParsedByContentTypeNeon(): void
+    {
+        $response = $this->response(200, 'a: 1', new Headers(['Content-Type' => 'application/x-neon']));
+
+        self::assertSame(['a' => 1], $response->parsed());
+    }
+
+    public function testParsedSniffsContentWhenHeaderGeneric(): void
+    {
+        $response = $this->response(200, '{"a":1}', new Headers(['Content-Type' => 'text/plain']));
+
+        self::assertSame(['a' => 1], $response->parsed());
+    }
+
+    public function testParsedReturnsRawStringForUnknownFormat(): void
+    {
+        $response = $this->response(200, 'plain text', new Headers(['Content-Type' => 'text/plain']));
+
+        self::assertSame('plain text', $response->parsed());
+    }
+
+    public function testParsedThrowsOnAmbiguousFormat(): void
+    {
+        $response = $this->response(200, '<root/>', new Headers(['Content-Type' => 'application/json']));
+
+        $this->expectException(ResponseFormatException::class);
+        $response->parsed();
     }
 
     public function testSaveToWritesBody(): void

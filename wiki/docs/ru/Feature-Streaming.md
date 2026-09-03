@@ -50,7 +50,17 @@ Curl::request('https://example.com/big.iso')
 
 ## Выгрузка файла без буфера
 
-Тело-файл передаётся потоком через `Body::fromFile()` — без чтения в память.
+Тело-файл передаётся потоком через `withFile()` (`Body::fromFile()`) — без чтения
+в память. Обычно это `PUT`; поддерживаются докачка и прогресс.
+
+```php
+Curl::request('https://storage.example.com/o/big.iso')
+    ->withFile('/tmp/big.iso', 'application/octet-stream')
+    ->put();
+```
+
+Для загрузки файлов через форму (`multipart/form-data`), нескольких файлов и
+отправки из памяти см. [Загрузку файлов](Feature-Uploads.md).
 
 ## Жизненный цикл
 

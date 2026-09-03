@@ -7,21 +7,22 @@ namespace CloudCastle\Curl;
 use CloudCastle\Curl\Exception\JsonException;
 use CloudCastle\Curl\Exception\RequestException;
 use CURLFile;
+use CURLStringFile;
 
 /**
  * Тело исходящего запроса.
  *
  * Инкапсулирует полезную нагрузку и подразумеваемый заголовок `Content-Type`:
  * сырые данные, JSON, форму `application/x-www-form-urlencoded`, multipart с
- * файлами (`CURLFile`) или потоковую выгрузку файла с диска. Пустое тело
- * представлено {@see Body::none()}.
+ * файлами (`CURLFile`/`CURLStringFile`) или потоковую выгрузку файла с диска.
+ * Пустое тело представлено {@see Body::none()}.
  *
  * @api
  */
 final class Body
 {
     /**
-     * @param string|array<string, string|CURLFile>|null $postFields значение для `CURLOPT_POSTFIELDS`
+     * @param string|array<string, string|CURLFile|CURLStringFile>|null $postFields значение для `CURLOPT_POSTFIELDS`
      * @param string|null $contentType подразумеваемый `Content-Type`
      * @param string|null $uploadFile путь к файлу для потоковой выгрузки (`CURLOPT_UPLOAD`)
      * @param int|null $size известный размер тела в байтах или `null`
@@ -95,8 +96,13 @@ final class Body
     /**
      * Multipart-тело с полями и файлами.
      *
+     * Значение каждого файла — путь к файлу (строка), объект {@see UploadFile}
+     * (позволяет задать MIME-тип, имя или отправить данные из памяти) либо список
+     * таких значений для отправки нескольких файлов в одном поле (`имя[0]`,
+     * `имя[1]`, …).
+     *
      * @param array<string, string> $fields текстовые поля формы
-     * @param array<string, string> $files карта «имя поля → путь к файлу»
+     * @param array<string, string|UploadFile|list<string|UploadFile>> $files карта «имя поля → файл(ы)»
      *
      * @return self тело `multipart/form-data` (границу задаёт cURL)
      *
@@ -110,15 +116,40 @@ final class Body
             $payload[$name] = $value;
         }
 
-        foreach ($files as $name => $path) {
-            if (!is_file($path) || !is_readable($path)) {
-                throw RequestException::unreadableUploadFile($path);
+        foreach ($files as $name => $spec) {
+            if (is_array($spec)) {
+                $index = 0;
+
+                foreach ($spec as $item) {
+                    $payload[$name . '[' . $index . ']'] = self::curlFile($item);
+                    ++$index;
+                }
+
+                continue;
             }
 
-            $payload[$name] = new CURLFile($path);
+            $payload[$name] = self::curlFile($spec);
         }
 
         return new self($payload, null);
+    }
+
+    /**
+     * Построить нативный дескриптор файла для одной части multipart.
+     *
+     * @param string|UploadFile $file путь к файлу или его описание
+     *
+     * @return CURLFile|CURLStringFile дескриптор файла
+     *
+     * @throws RequestException если файл недоступен для чтения
+     */
+    private static function curlFile(string|UploadFile $file): CURLFile|CURLStringFile
+    {
+        if ($file instanceof UploadFile) {
+            return $file->toCurlFile();
+        }
+
+        return UploadFile::fromPath($file)->toCurlFile();
     }
 
     /**
@@ -147,7 +178,7 @@ final class Body
     /**
      * Значение для `CURLOPT_POSTFIELDS`.
      *
-     * @return string|array<string, string|CURLFile>|null полезная нагрузка или `null`
+     * @return string|array<string, string|CURLFile|CURLStringFile>|null полезная нагрузка или `null`
      */
     public function postFields(): string|array|null
     {
@@ -227,14 +258,16 @@ final class Body
      */
     private function multipartPreview(): string
     {
-        /** @var array<string, string|CURLFile> $fields */
+        /** @var array<string, string|CURLFile|CURLStringFile> $fields */
         $fields = $this->postFields;
         $parts = [];
 
         foreach ($fields as $name => $value) {
-            $parts[] = $value instanceof CURLFile
-                ? $name . '=@' . $value->getFilename()
-                : $name . '=' . $value;
+            $parts[] = match (true) {
+                $value instanceof CURLFile => $name . '=@' . $value->getFilename(),
+                $value instanceof CURLStringFile => $name . '=@' . $value->postname,
+                default => $name . '=' . $value,
+            };
         }
 
         return implode('&', $parts);
