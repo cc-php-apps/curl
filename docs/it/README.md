@@ -6,10 +6,150 @@
 
 # CloudCastle Curl
 
-> Production-ready PHP 8.1+ package (CloudCastle Curl).
+[![Packagist Version](https://img.shields.io/packagist/v/cloud-castle/curl?label=packagist&color=3b82f6)](https://packagist.org/packages/cloud-castle/curl)
+[![PHP Version](https://img.shields.io/packagist/php-v/cloud-castle/curl?color=777bb4)](https://packagist.org/packages/cloud-castle/curl)
+[![License](https://img.shields.io/badge/license-MIT-22c55e)](../../LICENSE)
+[![Downloads](https://img.shields.io/packagist/dt/cloud-castle/curl?label=downloads&color=f97316)](https://packagist.org/packages/cloud-castle/curl)
+[![Monthly](https://img.shields.io/packagist/dm/cloud-castle/curl?label=month&color=f97316)](https://packagist.org/packages/cloud-castle/curl)
+[![Stars](https://img.shields.io/packagist/stars/cloud-castle/curl?color=eab308)](https://packagist.org/packages/cloud-castle/curl)
+[![Dependents](https://img.shields.io/packagist/dependents/cloud-castle/curl?color=3b82f6)](https://packagist.org/packages/cloud-castle/curl/dependents)
+[![Suggesters](https://img.shields.io/packagist/suggesters/cloud-castle/curl?color=3b82f6)](https://packagist.org/packages/cloud-castle/curl/suggesters)
 
-> **Nota:** questo README è mantenuto in russo e aggiornato durante lo sviluppo.
-> Per la versione aggiornata e autorevole, consulta l'[originale russo](../../README.md).
+[![Repo](https://img.shields.io/badge/GitVerse-cloud--castle%2Fcurl-6366f1)](https://gitverse.ru/cloud-castle/curl)
+[![Issues](https://img.shields.io/badge/issues-tracker-6366f1)](https://gitverse.ru/cloud-castle/curl/issues)
+[![Release](https://img.shields.io/badge/release-notes-6366f1)](https://gitverse.ru/cloud-castle/curl/releases)
+[![Changelog](https://img.shields.io/badge/changelog-keep%20a%20changelog-6366f1)](CHANGELOG.md)
+[![Wiki](https://img.shields.io/badge/wiki-docs-6366f1)](../../wiki/docs/it/Home.md)
+
+[![PHPStan](https://img.shields.io/badge/PHPStan-max-2563eb)](../../phpstan.neon)
+[![Psalm](https://img.shields.io/badge/Psalm-errorLevel%201-2563eb)](../../psalm.xml)
+[![PHPMD](https://img.shields.io/badge/PHPMD-clean-2563eb)](../../phpmd.xml)
+[![PHPCS](https://img.shields.io/badge/code%20style-PSR--12-2563eb)](../../phpcs.xml.dist)
+[![Coverage](https://img.shields.io/badge/coverage-100%25-22c55e)](../../phpunit.xml.dist)
+[![Infection MSI](https://img.shields.io/badge/Infection%20MSI-100%25-22c55e)](../../infection.json.dist)
+[![OpenSSF Scorecard](https://img.shields.io/badge/OpenSSF-Scorecard-22c55e)](https://securityscorecards.dev)
+
+> Il client HTTP più completo per PHP 8.1+ basato su **cURL**:
+> API fluente e **PSR-18**, promise, pool parallelo `curl_multi` con finestra
+> di concorrenza e `tick()` non bloccante per gli event loop, HTTP/2 server push,
+> pool di connessioni condiviso `curl_share`, cookie (RFC 6265), download e
+> upload in streaming con ripresa e download parallelo a segmenti, retry con backoff e
+> `Retry-After`, cache HTTP (RFC 9111), rate limit, rotazione dei proxy, SSE, HAR,
+> **protezione SSRF a ogni hop**, mascheramento dei segreti, mTLS e pinning, oltre a
+> un trasporto senza `ext-curl`. Supera Guzzle, Symfony HttpClient, Buzz,
+> php-http, php-curl-class e Requests per funzionalità, velocità, memoria e
+> sicurezza — vedi il [confronto](#confronto-con-le-alternative).
+
+## Installazione
+
+```bash
+composer require cloud-castle/curl
+```
+
+Richiede PHP **8.1+** e le estensioni `ext-curl`, `ext-json`, `ext-mbstring`
+(`ext-dom`/`ext-libxml` — per l'analisi XML). Le dipendenze sono solo pacchetti
+dell'ecosistema cloud-castle (parser JSON/XML/YAML/NEON) e interfacce PSR
+(`psr/http-client`, `psr/http-factory`, `psr/http-message`, `psr/log`,
+`psr/simple-cache`).
+
+## Avvio rapido
+
+```php
+<?php
+
+use CloudCastle\Curl\Curl;
+
+// Richiesta singola tramite la facade statica.
+$response = Curl::request('https://api.example.com/users')->get();
+
+echo $response->status();                 // 200
+echo $response->header('Content-Type');   // application/json
+$data = $response->json();                // analisi del corpo come JSON
+```
+
+```php
+use CloudCastle\Curl\Client;
+
+// Client con la pipeline standard (retry → redirect → SSRF),
+// URI di base e template URI (RFC 6570).
+$client = Client::create()->withBaseUri('https://api.example.com/v2/');
+
+$response = $client->request('orders/{id}', ['id' => 42])
+    ->withBearerToken('secret-token')
+    ->withJson(['status' => 'paid'])
+    ->withTimeout(10.0)
+    ->withRetries(3)
+    ->post();
+```
+
+```php
+use CloudCastle\Curl\Curl;
+
+// Download parallelo con finestra di concorrenza; risultati man mano che sono pronti.
+$pool = Curl::pool(concurrency: 20);
+
+foreach ($urls as $key => $url) {
+    $pool->add($key, Curl::request($url)->build());
+}
+
+foreach ($pool->stream() as $key => $result) {
+    echo $key, ': ', $result->isFulfilled() ? $result->responseOrThrow()->status() : 'errore', PHP_EOL;
+}
+```
+
+```php
+use CloudCastle\Curl\Promise;
+use CloudCastle\Curl\Psr18\Psr18Client;
+
+// Promise.
+$users = $client->sendAsync($client->request('users')->build())
+    ->then(static fn ($response) => $response->json());
+$all = Promise::all(['users' => $users])->wait();
+
+// PSR-18 per le librerie che si aspettano un ClientInterface (le factory PSR-17 vengono individuate automaticamente).
+$psr18 = Psr18Client::discover($client);
+```
+
+## Funzionalità
+
+**Richieste e API**
+- Builder fluente: metodo, header, query, corpo (raw/JSON/form/multipart),
+  autenticazione (Basic, Bearer, Digest, NTLM, WSSE) e impostazioni in un'unica espressione.
+- Client PSR-18, promise (`then`/`wait`/`all`/`settle`/`any`), URI di base,
+  template URI (RFC 6570), domini IDN (punycode), impostazioni per pattern di URL.
+- Analisi della risposta: `json()`, `xml()`, `yaml()`, `neon()` e `parsed()` con
+  rilevamento automatico del formato; eccezioni su 4xx/5xx a richiesta.
+
+**Parallelismo e prestazioni**
+- Pool `curl_multi` con finestra di concorrenza, risultati restituiti da un generatore,
+  `tick()`/`isIdle()` non bloccanti per ReactPHP, Revolt/Amp, Swoole.
+- HTTP/2 e HTTP/3, multiplexing, HTTP/2 server push, `curl_share`
+  (cache condivisa di DNS, sessioni TLS, cookie e connessioni), regolazione fine di TCP/buffer.
+
+**Trasferimento dati**
+- Download su file e upload da file in streaming senza crescita della memoria, callback
+  dei frammenti, ripresa (`Range`), download parallelo a segmenti, avanzamento.
+- `multipart/form-data`: più file, `files[]`, MIME/nome, invio dalla memoria.
+- Server-Sent Events, limite di dimensione della risposta, verifica degli header prima di ricevere il corpo,
+  interruzione anticipata, limitazione della velocità, decompressione gzip/deflate/br.
+
+**Affidabilità**
+- Retry con backoff esponenziale, jitter e `Retry-After`; redirect
+  sicuri con cronologia; cache HTTP (RFC 9111, PSR-16); rate limit;
+  rotazione dei proxy (HTTP/SOCKS, `no_proxy`); trasporto su stream PHP senza `ext-curl`.
+
+**Sicurezza**
+- Protezione SSRF con nuova verifica a ogni hop, mascheramento dei segreti in
+  errori, log ed esportazioni, TLS rigoroso per impostazione predefinita, versione minima di TLS,
+  mTLS, pinning della chiave pubblica, rimozione delle credenziali al cambio di host.
+
+**Diagnostica e test**
+- Tempi (DNS/TCP/TLS/TTFB), logging PSR-3, cronologia delle richieste, hook,
+  esportazione/riproduzione HAR, log verbose, catena dei certificati, esportazione come
+  comando `curl`, mock handler per test senza rete.
+
+Una pagina dedicata con diagramma e confronto per ogni funzionalità è nella
+[wiki](../../wiki/docs/it/Home.md).
 
 ## Confronto con le alternative
 
@@ -162,6 +302,71 @@ I tempi entro il 3% del migliore sono considerati pari: è la dispersione tra es
 ¹ ext-curl — chiamate native senza una soluzione completa; mostrato come riferimento, fuori gara.
 
 <!-- COMPARISON:END -->
+
+## Pro e contro (onestamente)
+
+**Pro**
+
+- Le funzionalità sono un sovrainsieme di tutte le alternative confrontate: ciò che in esse è distribuito
+  tra pacchetti ed estensioni (PSR-18, promise, cache, SSE, HAR, rate limit, event
+  loop) qui è riunito dietro un'unica API.
+- Tra i vincitori in ogni scenario di prestazioni (richieste sequenziali e
+  parallele) e leader assoluto nel download di file: il corpo viene scritto direttamente da
+  cURL, senza copie in PHP. Non ci sono perdite di memoria: lo verificano i test automatici.
+- Sicurezza per impostazione predefinita: protezione SSRF a ogni hop, mascheramento dei segreti,
+  TLS rigoroso — tutte le verifiche della tabella di sicurezza sono superate.
+- Dipendenze minime: solo cloud-castle e interfacce PSR.
+- Qualità del codice: copertura del 100%, MSI 100%, PHPStan max, Psalm errorLevel 1,
+  PHPMD e PHPCS senza segnalazioni, `declare(strict_types=1)` e `final` ovunque.
+
+**Contro**
+
+- Il pacchetto è **più giovane e meno diffuso** di Guzzle e Symfony HttpClient:
+  meno stelle e installazioni, meno integrazioni di terze parti già pronte.
+- La memoria di picco durante il download di un file è di ~2 KB superiore a quella di php-curl-class: la risposta
+  conserva le informazioni complete di cURL, i tempi e gli header analizzati. È il prezzo della
+  funzionalità; il corpo comunque non viene bufferizzato e la memoria non cresce con la
+  dimensione del file.
+
+## Raccomandazioni d'uso
+
+- **Integrazioni con API esterne** — retry, rate limit, cache HTTP, tempi,
+  logging e mascheramento dei segreti già pronti.
+- **Raccolta dati massiva e fan-out** — pool `curl_multi` con finestra di concorrenza,
+  multiplexing HTTP/2 e `curl_share` condiviso.
+- **Applicazioni asincrone** — le promise e il `tick()` non bloccante si integrano in
+  ReactPHP, Revolt/Amp e Swoole.
+- **Librerie e framework** — il client PSR-18 si collega dove è atteso
+  `Psr\Http\Client\ClientInterface`.
+- **Download e distribuzione di file** — trasferimenti in streaming, ripresa e download
+  a segmenti senza crescita della memoria.
+- **Codice server con URL forniti dagli utenti** (webhook, anteprime dei link, importazione da
+  URL) — protezione SSRF a ogni hop.
+- **Debug e test** — registrazione e riproduzione HAR, mock handler, esportazione come
+  comando `curl`.
+
+## Sviluppo
+
+```bash
+composer install
+composer check    # linter + analisi statica + test
+composer fix      # correzioni automatiche (Rector, PHP CS Fixer, PHPCBF)
+composer ci       # pipeline CI completa in locale
+```
+
+Elenco completo dei comandi con descrizioni: `composer run-script --list`.
+
+## Documentazione
+
+- Wiki (funzionalità, architettura, confronti, diagrammi): [wiki/docs/it/Home.md](../../wiki/docs/it/Home.md)
+- Registro delle modifiche: [CHANGELOG.md](CHANGELOG.md)
+- Migrazione tra versioni: [UPGRADING.md](UPGRADING.md)
+- Come contribuire: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Politica di sicurezza: [SECURITY.md](SECURITY.md)
+
+## Licenza
+
+[MIT](../../LICENSE) © CloudCastle (<alex-4-17@yandex.ru>)
 
 ---
 
