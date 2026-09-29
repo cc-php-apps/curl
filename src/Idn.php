@@ -27,6 +27,8 @@ final class Idn
 
     private const INITIAL_BIAS = 72;
 
+    private const DIGITS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+
     /**
      * Преобразовать хост в ASCII-совместимую форму.
      *
@@ -54,15 +56,13 @@ final class Idn
      */
     private static function label(string $label): string
     {
-        $codePoints = array_map(
-            static fn (string $char): int => intval(mb_ord($char, 'UTF-8')),
-            mb_str_split($label, 1, 'UTF-8'),
-        );
+        $chars = mb_str_split($label, 1, 'UTF-8');
+        $codePoints = array_map(static fn (string $char): int => intval(mb_ord($char, 'UTF-8')), $chars);
         $basic = '';
 
-        foreach ($codePoints as $codePoint) {
-            if ($codePoint < 0x80) {
-                $basic .= \chr($codePoint);
+        foreach ($chars as $char) {
+            if (\strlen($char) === 1) {
+                $basic .= $char;
             }
         }
 
@@ -173,6 +173,6 @@ final class Idn
      */
     private static function digit(int $value): string
     {
-        return \chr($value + ($value < 26 ? 97 : 22));
+        return self::DIGITS[$value];
     }
 }
