@@ -104,6 +104,22 @@ flowchart TD
     G -->|success| H[array / scalar / stdClass]
 ```
 
+## Comparison with alternatives
+
+<!-- FEATURE-COMPARISON:START -->
+
+_Excerpt of the full [comparison table](Comparison.md), generated automatically._
+
+| Capability | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Winner |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
+| JSON response decoding | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | tie: 4 |
+| XML response decoding | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | tie: 2 |
+| YAML/NEON response decoding | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | **CloudCastle** |
+| gzip/deflate/br decoding | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | tie: 5 |
+| **Total** | **4/4** | 1/4 | 2/4 | 0/4 | 0/4 | 3/4 | 2/4 | 1/4 | 🏆 **CloudCastle** |
+
+<!-- FEATURE-COMPARISON:END -->
+
 ---
 
 [🇷🇺 Русский](../ru/Feature-Parsing.md) · **🇬🇧 English** · [🇩🇪 Deutsch](../de/Feature-Parsing.md) · [🇫🇷 Français](../fr/Feature-Parsing.md) · [🇪🇸 Español](../es/Feature-Parsing.md) · [🇮🇹 Italiano](../it/Feature-Parsing.md)

@@ -60,6 +60,10 @@ final class ClientTest extends SimulatedTestCase
         $client = Client::create();
 
         self::assertInstanceOf(ShareHandle::class, $client->options()->share());
+        self::assertSame(
+            [CURL_LOCK_DATA_DNS, CURL_LOCK_DATA_SSL_SESSION, CURL_LOCK_DATA_CONNECT],
+            CurlSimulator::shareData(),
+        );
     }
 
     public function testCreateKeepsProvidedShare(): void

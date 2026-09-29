@@ -37,12 +37,14 @@ final class Client
      * @param MiddlewareStack $stack конвейер middleware
      * @param RequestOptions $options настройки выполнения по умолчанию
      * @param Headers $headers заголовки по умолчанию
+     * @param Uri|null $baseUri базовый адрес для относительных ссылок или `null`
      */
     public function __construct(
         private readonly HandlerInterface $handler = new CurlHandler(),
         private readonly MiddlewareStack $stack = new MiddlewareStack(),
         private readonly RequestOptions $options = new RequestOptions(),
         private readonly Headers $headers = new Headers(['User-Agent' => 'cloud-castle/curl']),
+        private readonly ?Uri $baseUri = null,
     ) {
         $this->pipeline = $stack->resolve($handler);
     }
@@ -67,7 +69,7 @@ final class Client
         $options ??= new RequestOptions();
 
         if (!$options->share() instanceof ShareHandle) {
-            $options = $options->with(share: new ShareHandle());
+            $options = $options->with(share: new ShareHandle(shareConnections: true));
         }
 
         return new self(new CurlHandler(), $stack, $options);
@@ -94,14 +96,37 @@ final class Client
     }
 
     /**
+     * Базовый адрес для относительных ссылок.
+     *
+     * @return Uri|null базовый адрес или `null`
+     */
+    public function baseUri(): ?Uri
+    {
+        return $this->baseUri;
+    }
+
+    /**
      * Начать построение запроса к адресу.
      *
-     * @param string $url адрес запроса
+     * Адрес может быть шаблоном RFC 6570 (`/users/{id}{?fields*}`) — тогда
+     * переменные подставляются из `$variables`. Относительный адрес разрешается
+     * от базового ({@see Client::withBaseUri()}).
+     *
+     * @param string $url адрес или шаблон адреса
+     * @param array<string, scalar|array<array-key, scalar>|null> $variables переменные шаблона
      *
      * @return PendingRequest конструктор запроса
      */
-    public function request(string $url): PendingRequest
+    public function request(string $url, array $variables = []): PendingRequest
     {
+        if ($variables !== []) {
+            $url = UriTemplate::expand($url, $variables);
+        }
+
+        if ($this->baseUri instanceof Uri) {
+            $url = (string) $this->baseUri->resolve($url);
+        }
+
         return new PendingRequest($this, $url, $this->options, $this->headers);
     }
 
@@ -115,6 +140,18 @@ final class Client
     public function send(Request $request): Response
     {
         return ($this->pipeline)($request);
+    }
+
+    /**
+     * Отложенно выполнить запрос: обмен произойдёт при первом ожидании промиса.
+     *
+     * @param Request $request запрос
+     *
+     * @return Promise промис ответа
+     */
+    public function sendAsync(Request $request): Promise
+    {
+        return new Promise(fn (): Response => $this->send($request));
     }
 
     /**
@@ -138,7 +175,7 @@ final class Client
      */
     public function withOptions(RequestOptions $options): self
     {
-        return new self($this->handler, $this->stack, $options, $this->headers);
+        return new self($this->handler, $this->stack, $options, $this->headers, $this->baseUri);
     }
 
     /**
@@ -151,7 +188,13 @@ final class Client
      */
     public function withDefaultHeader(string $name, string $value): self
     {
-        return new self($this->handler, $this->stack, $this->options, $this->headers->with($name, $value));
+        return new self(
+            $this->handler,
+            $this->stack,
+            $this->options,
+            $this->headers->with($name, $value),
+            $this->baseUri,
+        );
     }
 
     /**
@@ -163,7 +206,13 @@ final class Client
      */
     public function withMiddleware(MiddlewareInterface $middleware): self
     {
-        return new self($this->handler, $this->stack->push($middleware), $this->options, $this->headers);
+        return new self(
+            $this->handler,
+            $this->stack->push($middleware),
+            $this->options,
+            $this->headers,
+            $this->baseUri,
+        );
     }
 
     /**
@@ -187,6 +236,19 @@ final class Client
      */
     public function withHandler(HandlerInterface $handler): self
     {
-        return new self($handler, $this->stack, $this->options, $this->headers);
+        return new self($handler, $this->stack, $this->options, $this->headers, $this->baseUri);
+    }
+
+    /**
+     * Копия клиента с базовым адресом: относительные ссылки в
+     * {@see Client::request()} разрешаются от него по RFC 3986.
+     *
+     * @param string $baseUri базовый адрес (например, `https://api.example.com/v1/`)
+     *
+     * @return self новый клиент
+     */
+    public function withBaseUri(string $baseUri): self
+    {
+        return new self($this->handler, $this->stack, $this->options, $this->headers, Uri::parse($baseUri));
     }
 }

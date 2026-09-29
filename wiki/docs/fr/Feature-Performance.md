@@ -83,6 +83,25 @@ flowchart TD
     H --> I
 ```
 
+## Comparaison avec les alternatives
+
+<!-- FEATURE-COMPARISON:START -->
+
+_Extrait du [tableau de comparaison](Comparison.md) complet, généré automatiquement._
+
+| Fonctionnalité | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Gagnant |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
+| HTTP/2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | égalité : 6 |
+| HTTP/3 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | **CloudCastle** |
+| curl_share: shared DNS/TLS/connections | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | égalité : 2 |
+| Timings (DNS/TLS/TTFB) | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | égalité : 4 |
+| Concurrency window | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | égalité : 4 |
+| Transfer speed limit | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | **CloudCastle** |
+| Idle (read) timeout | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | égalité : 3 |
+| **Total** | **7/7** | 4/7 | 5/7 | 1/7 | 1/7 | 3/7 | 0/7 | 5/7 | 🏆 **CloudCastle** |
+
+<!-- FEATURE-COMPARISON:END -->
+
 ---
 
 [🇷🇺 Русский](../ru/Feature-Performance.md) · [🇬🇧 English](../en/Feature-Performance.md) · [🇩🇪 Deutsch](../de/Feature-Performance.md) · **🇫🇷 Français** · [🇪🇸 Español](../es/Feature-Performance.md) · [🇮🇹 Italiano](../it/Feature-Performance.md)

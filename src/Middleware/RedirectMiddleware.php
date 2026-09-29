@@ -9,6 +9,7 @@ use CloudCastle\Curl\Contract\MiddlewareInterface;
 use CloudCastle\Curl\Exception\TooManyRedirectsException;
 use CloudCastle\Curl\Request;
 use CloudCastle\Curl\Response;
+use CloudCastle\Curl\Uri;
 
 /**
  * Следование перенаправлениям с повторной проверкой безопасности.
@@ -23,6 +24,18 @@ use CloudCastle\Curl\Response;
  */
 final class RedirectMiddleware implements MiddlewareInterface
 {
+    /** @var (callable(Request, Response, Uri): mixed)|null */
+    private readonly mixed $onRedirect;
+
+    /**
+     * @param bool $strict строгий режим RFC 9110: 301/302 сохраняют метод и тело (в GET переводит только 303)
+     * @param (callable(Request, Response, Uri): mixed)|null $onRedirect колбэк каждого перехода (запрос, ответ, цель)
+     */
+    public function __construct(private readonly bool $strict = false, ?callable $onRedirect = null)
+    {
+        $this->onRedirect = $onRedirect;
+    }
+
     /**
      * {@inheritDoc}
      *
@@ -34,18 +47,14 @@ final class RedirectMiddleware implements MiddlewareInterface
         $options = $request->options();
         $remaining = $options->maxRedirects();
         $current = $request;
+        $history = [];
 
         while (true) {
             $response = $next($current);
-
-            if (!$options->followsRedirects() || !$response->isRedirect()) {
-                return $response;
-            }
-
             $location = $response->header('Location');
 
-            if ($location === '') {
-                return $response;
+            if (!$options->followsRedirects() || !$response->isRedirect() || $location === '') {
+                return $history === [] ? $response : $response->withRedirects($history);
             }
 
             if ($remaining <= 0) {
@@ -53,7 +62,14 @@ final class RedirectMiddleware implements MiddlewareInterface
             }
 
             --$remaining;
-            $current = $this->redirect($current, $response->status(), $location);
+            $target = $this->redirect($current, $response->status(), $location);
+            $history[] = (string) $target->uri();
+
+            if ($this->onRedirect !== null) {
+                ($this->onRedirect)($current, $response, $target->uri());
+            }
+
+            $current = $target;
         }
     }
 
@@ -94,7 +110,8 @@ final class RedirectMiddleware implements MiddlewareInterface
     private function changeMethod(Request $next, Request $original, int $status): Request
     {
         $method = $original->method();
-        $downgrades = \in_array($status, [301, 302, 303], true) && $method !== 'GET' && $method !== 'HEAD';
+        $statuses = $this->strict ? [303] : [301, 302, 303];
+        $downgrades = \in_array($status, $statuses, true) && $method !== 'GET' && $method !== 'HEAD';
 
         if (!$downgrades) {
             return $next;

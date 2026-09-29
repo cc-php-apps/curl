@@ -50,6 +50,20 @@ flowchart TD
     F --> G[выполнить обмен]
 ```
 
+## Сравнение с аналогами
+
+<!-- FEATURE-COMPARISON:START -->
+
+_Фрагмент общей [таблицы сравнения](Comparison.md), сгенерирован автоматически._
+
+| Возможность | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Победитель |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
+| Защита от SSRF | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | поровну: 2 |
+| Фиксация DNS (resolve) | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | поровну: 2 |
+| **Всего** | **2/2** | 0/2 | **2/2** | 0/2 | 0/2 | 0/2 | 0/2 | 1/2 | поровну: 2 |
+
+<!-- FEATURE-COMPARISON:END -->
+
 ---
 
 **🇷🇺 Русский** · [🇬🇧 English](../en/Feature-Ssrf.md) · [🇩🇪 Deutsch](../de/Feature-Ssrf.md) · [🇫🇷 Français](../fr/Feature-Ssrf.md) · [🇪🇸 Español](../es/Feature-Ssrf.md) · [🇮🇹 Italiano](../it/Feature-Ssrf.md)

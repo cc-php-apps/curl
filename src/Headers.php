@@ -34,10 +34,33 @@ final class Headers
     }
 
     /**
+     * Собрать набор из групп «исходное имя → значения».
+     *
+     * В отличие от конструктора принимает имена любого вида, в том числе
+     * числовые, которые PHP превратил бы в целочисленные ключи массива.
+     *
+     * @param iterable<array{0: string, 1: string|list<string>}> $groups группы заголовков
+     *
+     * @return self набор заголовков
+     *
+     * @internal
+     */
+    public static function fromGroups(iterable $groups): self
+    {
+        $headers = new self();
+
+        foreach ($groups as [$name, $values]) {
+            $headers->set($name, $values);
+        }
+
+        return $headers;
+    }
+
+    /**
      * Записать заголовок «на месте» при построении (используется только в конструкторе).
      *
      * @param string $name имя заголовка
-     * @param string|list<string> $value значение или список значений
+     * @param string|array<array-key, string> $value значение или список значений
      */
     private function set(string $name, string|array $value): void
     {
@@ -98,7 +121,7 @@ final class Headers
      * Копия с добавленным значением (существующие значения сохраняются).
      *
      * @param string $name имя заголовка
-     * @param string|list<string> $value значение или список значений
+     * @param string|array<array-key, string> $value значение или список значений
      *
      * @return self новый экземпляр
      */
@@ -116,7 +139,7 @@ final class Headers
      * Копия с заменой значения заголовка.
      *
      * @param string $name имя заголовка
-     * @param string|list<string> $value значение или список значений
+     * @param string|array<array-key, string> $value значение или список значений
      *
      * @return self новый экземпляр
      */
@@ -190,7 +213,7 @@ final class Headers
     /**
      * Привести значение к списку строк без переводов строк (защита от инъекции заголовков).
      *
-     * @param string|list<string> $value значение или список значений
+     * @param string|array<array-key, string> $value значение или список значений
      *
      * @return list<string> очищенные значения
      */

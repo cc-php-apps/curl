@@ -85,6 +85,26 @@ final class CurlSimulator
     private static array $lastOptions = [];
 
     /**
+     * @var list<array<int, mixed>> опции всех перехваченных дескрипторов по порядку
+     */
+    private static array $optionsHistory = [];
+
+    /**
+     * @var bool записывать ли опции всех дескрипторов
+     */
+    private static bool $recordHistory = false;
+
+    /**
+     * @var bool обрабатывать мульти-обмены в обратном порядке добавления
+     */
+    private static bool $reverseMulti = false;
+
+    /**
+     * @var int размер фрагмента, которыми передаётся тело (`0` — целиком)
+     */
+    private static int $chunkSize = 0;
+
+    /**
      * Результат по дескриптору (ключ — объект дескриптора, см. {@see \WeakMap}).
      *
      * @var \WeakMap<\CurlHandle, array{errno: int, error: string, info: array<string, mixed>}>
@@ -100,6 +120,26 @@ final class CurlSimulator
      * @var list<array{msg: int, result: int, handle: \CurlHandle}> очередь сообщений мульти-обмена
      */
     private static array $multiMessages = [];
+
+    /**
+     * @var array<int, int|callable> опции мульти-дескриптора (из `curl_multi_setopt`)
+     */
+    private static array $multiOptions = [];
+
+    /**
+     * @var list<array<array-key, mixed>> заголовки PUSH_PROMISE, которые сервер «протолкнёт» при следующем обмене
+     */
+    private static array $pushes = [];
+
+    /**
+     * @var list<int> решения колбэка push (`CURL_PUSH_OK`/`CURL_PUSH_DENY`)
+     */
+    private static array $pushDecisions = [];
+
+    /** @var list<float> тайм-ауты вызовов `curl_multi_select` */
+    private static array $selectTimeouts = [];
+
+    private static int $multiClosed = 0;
 
     /**
      * Сбросить всё состояние симулятора (вызывается в setUp/tearDown).
@@ -127,11 +167,93 @@ final class CurlSimulator
         $options = new \WeakMap();
         self::$optionsByHandle = $options;
         self::$lastOptions = [];
+        self::$optionsHistory = [];
+        self::$recordHistory = false;
+        self::$reverseMulti = false;
+        self::$chunkSize = 0;
         /** @var \WeakMap<\CurlHandle, array{errno: int, error: string, info: array<string, mixed>}> $results */
         $results = new \WeakMap();
         self::$resultByHandle = $results;
         self::$multiPending = [];
         self::$multiMessages = [];
+        self::$multiOptions = [];
+        self::$pushes = [];
+        self::$pushDecisions = [];
+        self::$selectTimeouts = [];
+        self::$multiClosed = 0;
+    }
+
+    /**
+     * Запомнить опцию мульти-дескриптора (из подменённого `curl_multi_setopt`).
+     *
+     * @param int $option опция `CURLMOPT_*`
+     * @param int|callable $value значение
+     */
+    public static function multiOption(int $option, int|callable $value): void
+    {
+        self::$multiOptions[$option] = $value;
+    }
+
+    /**
+     * Заданные опции мульти-дескриптора.
+     *
+     * @return array<int, int|callable> опции `CURLMOPT_*`
+     */
+    public static function multiOptions(): array
+    {
+        return self::$multiOptions;
+    }
+
+    /**
+     * Протолкнуть ресурс при следующем мульти-обмене (от имени первого ожидающего запроса).
+     *
+     * Принятый push получает следующий сценарий из очереди ответов после исходного запроса.
+     *
+     * @param array<array-key, mixed> $headers заголовки PUSH_PROMISE «имя:значение» (как их отдаёт libcurl)
+     */
+    public static function queuePush(array $headers): void
+    {
+        self::$pushes[] = $headers;
+    }
+
+    /**
+     * Решения колбэка push в порядке вызова.
+     *
+     * @return list<int> `CURL_PUSH_OK`/`CURL_PUSH_DENY`
+     */
+    public static function pushDecisions(): array
+    {
+        return self::$pushDecisions;
+    }
+
+    /**
+     * Вызвать колбэк push для запланированных обещаний; принятые — добавить в обмен.
+     */
+    private static function deliverPushes(): void
+    {
+        $callback = self::asCallable(self::$multiOptions[CURLMOPT_PUSHFUNCTION] ?? null);
+        $parent = self::$multiPending[0] ?? null;
+
+        if ($callback === null || $parent === null) {
+            return;
+        }
+
+        foreach (self::$pushes as $headers) {
+            $pushed = \curl_init();
+
+            if ($pushed === false) {
+                throw new \RuntimeException('Не удалось создать дескриптор push.');
+            }
+
+            $decision = self::toInt($callback($parent, $pushed, $headers));
+            self::$pushDecisions[] = $decision;
+
+            if ($decision === CURL_PUSH_OK) {
+                self::multiAdd($pushed);
+            }
+        }
+
+        self::$pushes = [];
     }
 
     /**
@@ -301,6 +423,46 @@ final class CurlSimulator
     {
         self::$optionsByHandle[$handle] = $options;
         self::$lastOptions = $options;
+
+        if (self::$recordHistory) {
+            self::$optionsHistory[] = $options;
+        }
+    }
+
+    /**
+     * Завершать мульти-обмены в порядке, обратном добавлению (сценарии берутся по очереди).
+     */
+    public static function completeInReverse(): void
+    {
+        self::$reverseMulti = true;
+    }
+
+    /**
+     * Начать запись опций всех дескрипторов (см. {@see optionsHistory()}).
+     */
+    public static function recordHistory(): void
+    {
+        self::$recordHistory = true;
+    }
+
+    /**
+     * Опции всех перехваченных дескрипторов в порядке настройки.
+     *
+     * @return list<array<int, mixed>> опции cURL
+     */
+    public static function optionsHistory(): array
+    {
+        return self::$optionsHistory;
+    }
+
+    /**
+     * Передавать тело в колбэк записи фрагментами указанного размера.
+     *
+     * @param positive-int $size размер фрагмента, байт
+     */
+    public static function splitBody(int $size): void
+    {
+        self::$chunkSize = $size;
     }
 
     /**
@@ -350,7 +512,7 @@ final class CurlSimulator
         $script = self::nextScript();
         self::play($handle, $script);
 
-        return $script['errno'] === 0;
+        return self::resultFor($handle)['errno'] === 0;
     }
 
     /**
@@ -433,10 +595,13 @@ final class CurlSimulator
             );
         }
 
-        foreach (self::$multiPending as $handle) {
+        self::deliverPushes();
+        $pending = self::$reverseMulti ? array_reverse(self::$multiPending) : self::$multiPending;
+
+        foreach ($pending as $handle) {
             $script = self::nextScript();
             self::play($handle, $script);
-            self::$multiCompleted[] = ['msg' => 1, 'result' => $script['errno'], 'handle' => $handle];
+            self::$multiCompleted[] = ['msg' => 1, 'result' => self::resultFor($handle)['errno'], 'handle' => $handle];
         }
 
         self::$multiPending = [];
@@ -451,8 +616,10 @@ final class CurlSimulator
      * так снятие `curl_multi_select` или `curl_multi_exec` приводит к зависанию и
      * ловится тайм-аутом мутационного теста.
      */
-    public static function multiSelect(): void
+    public static function multiSelect(float $timeout = 1.0): void
     {
+        self::$selectTimeouts[] = $timeout;
+
         if (++self::$selectCalls > 1000) {
             throw new \RuntimeException(
                 'Страж симулятора: слишком много итераций мульти-цикла ' .
@@ -478,6 +645,34 @@ final class CurlSimulator
         /** @var array{msg: int, result: int, handle: \CurlHandle} $message */
         $message = ['msg' => 1, 'result' => $result, 'handle' => $handle];
         self::$multiCompleted[] = $message;
+    }
+
+    /**
+     * Тайм-ауты всех вызовов `curl_multi_select`.
+     *
+     * @return list<float> тайм-ауты в секундах
+     */
+    public static function selectTimeouts(): array
+    {
+        return self::$selectTimeouts;
+    }
+
+    /**
+     * Записать закрытие мульти-дескриптора (из `curl_multi_close`).
+     */
+    public static function recordMultiClose(): void
+    {
+        ++self::$multiClosed;
+    }
+
+    /**
+     * Число закрытий мульти-дескрипторов.
+     *
+     * @return int количество вызовов `curl_multi_close`
+     */
+    public static function multiClosed(): int
+    {
+        return self::$multiClosed;
     }
 
     /**
@@ -619,14 +814,17 @@ final class CurlSimulator
     {
         $options = self::$optionsByHandle[$handle] ?? null;
         $options ??= [];
+        $errno = $script['errno'];
+        $error = $script['error'];
 
-        if ($script['errno'] === 0) {
-            self::feed($handle, $options, $script);
+        if ($errno === 0 && !self::feed($handle, $options, $script)) {
+            $errno = CURLE_WRITE_ERROR;
+            $error = 'Failure writing output to destination';
         }
 
         self::$resultByHandle[$handle] = [
-            'errno' => $script['errno'],
-            'error' => $script['error'],
+            'errno' => $errno,
+            'error' => $error,
             'info' => $script['info'],
         ];
     }
@@ -643,28 +841,50 @@ final class CurlSimulator
      *     errno: int,
      *     error: string
      * } $script сценарий
+     *
+     * @return bool `false`, если колбэк прервал передачу (вернул не длину данных)
      */
-    private static function feed(\CurlHandle $handle, array $options, array $script): void
+    private static function feed(\CurlHandle $handle, array $options, array $script): bool
     {
         $header = self::asCallable($options[CURLOPT_HEADERFUNCTION] ?? null);
 
         if ($header !== null) {
             foreach ($script['headerLines'] as $line) {
-                $header($handle, $line);
+                if ($header($handle, $line) !== strlen($line)) {
+                    return false;
+                }
             }
         }
 
         $progress = self::asCallable($options[CURLOPT_PROGRESSFUNCTION] ?? null);
 
-        if ($progress !== null) {
-            $progress($handle, strlen($script['body']), strlen($script['body']), 0, 0);
+        if ($progress !== null && $progress($handle, strlen($script['body']), strlen($script['body']), 0, 0) !== 0) {
+            return false;
+        }
+
+        $file = self::asStream($options[CURLOPT_FILE] ?? null);
+
+        if ($file !== null) {
+            fwrite($file, $script['body']);
+
+            return true;
         }
 
         $write = self::asCallable($options[CURLOPT_WRITEFUNCTION] ?? null);
 
-        if ($write !== null && $script['body'] !== '') {
-            $write($handle, $script['body']);
+        if ($write === null || $script['body'] === '') {
+            return true;
         }
+
+        $chunks = self::$chunkSize > 0 ? str_split($script['body'], self::$chunkSize) : [$script['body']];
+
+        foreach ($chunks as $chunk) {
+            if ($write($handle, $chunk) !== strlen($chunk)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -677,6 +897,18 @@ final class CurlSimulator
     public static function toInt(mixed $value): int
     {
         return is_int($value) ? $value : 0;
+    }
+
+    /**
+     * Привести значение к открытому потоку или `null`.
+     *
+     * @param mixed $value значение опции cURL
+     *
+     * @return resource|null поток или `null`
+     */
+    private static function asStream(mixed $value): mixed
+    {
+        return \is_resource($value) ? $value : null;
     }
 
     /**

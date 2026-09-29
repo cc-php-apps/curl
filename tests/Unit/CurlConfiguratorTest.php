@@ -38,6 +38,14 @@ final class CurlConfiguratorTest extends TestCase
 
         self::assertSame(["X-A: 1\r\n"], $accumulator->headerLines());
         self::assertSame('body', $accumulator->body());
+        self::assertSame('https://x/', $options[CURLOPT_URL]);
+    }
+
+    public function testReceiversContainOnlyDataCallbacks(): void
+    {
+        $receivers = (new CurlConfigurator())->receivers(new ResponseAccumulator(1024));
+
+        self::assertSame([CURLOPT_HEADERFUNCTION, CURLOPT_WRITEFUNCTION], array_keys($receivers));
     }
 
     public function testNoProgressOptionsWithoutCallback(): void
@@ -114,5 +122,59 @@ final class CurlConfiguratorTest extends TestCase
 
         self::assertArrayNotHasKey(CURLOPT_UPLOAD, $options);
         self::assertArrayNotHasKey(CURLOPT_INFILE, $options);
+    }
+
+    public function testFileSinkIsWrittenByCurlUnderSizeGuard(): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'sink');
+
+        try {
+            $accumulator = new ResponseAccumulator(10, $path);
+            $request = new Request('GET', Uri::parse('https://x/'));
+            $options = (new CurlConfigurator())->configure($request, $accumulator, null);
+
+            self::assertSame($accumulator->fileStream(), $options[CURLOPT_FILE]);
+            self::assertArrayNotHasKey(CURLOPT_WRITEFUNCTION, $options);
+            self::assertFalse($options[CURLOPT_NOPROGRESS]);
+
+            $handle = curl_init();
+            self::assertInstanceOf(\CurlHandle::class, $handle);
+            $guard = $options[CURLOPT_PROGRESSFUNCTION];
+            self::assertIsCallable($guard);
+            self::assertSame(0, $guard($handle, 0, 10, 0, 0));
+            self::assertFalse($accumulator->overflowed());
+            self::assertSame(1, $guard($handle, 0, 11, 0, 0));
+            self::assertTrue($accumulator->overflowed());
+            $accumulator->close();
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function testProgressIsNotReportedPastSizeLimit(): void
+    {
+        $calls = 0;
+        $progress = static function () use (&$calls): void {
+            ++$calls;
+        };
+        $request = new Request(
+            'GET',
+            Uri::parse('https://x/'),
+            new Headers(),
+            null,
+            null,
+            new RequestOptions(),
+            null,
+            $progress,
+        );
+
+        $options = (new CurlConfigurator())->configure($request, new ResponseAccumulator(4), null);
+        $handle = curl_init();
+        self::assertInstanceOf(\CurlHandle::class, $handle);
+        $callback = $options[CURLOPT_PROGRESSFUNCTION];
+        self::assertIsCallable($callback);
+
+        self::assertSame(1, $callback($handle, 0, 5, 0, 0));
+        self::assertSame(0, $calls);
     }
 }

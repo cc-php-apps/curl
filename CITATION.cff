@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "Если вы используете это ПО, сошлитесь на него, пожалуйста, так."
+title: "CloudCastle Curl"
+abstract: >-
+  Полнофункциональный HTTP-клиент на cURL для PHP 8.1+: текучие запросы,
+  параллельный пул curl_multi, PSR-18, промисы, cookie (RFC 6265), ретраи,
+  перенаправления с проверкой SSRF на каждом хопе, HTTP-кэш, SSE, HAR,
+  сегментная загрузка и потоковый транспорт без ext-curl.
+type: software
+authors:
+  - name: "CloudCastle"
+    email: alex-4-17@yandex.ru
+    website: "https://gitverse.ru/cloud-castle"
+license: MIT
+repository-code: "https://gitverse.ru/cloud-castle/curl"
+url: "https://packagist.org/packages/cloud-castle/curl"
+keywords:
+  - php
+  - curl
+  - http
+  - http-client
+  - psr-18
+  - ssrf

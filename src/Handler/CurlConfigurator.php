@@ -41,12 +41,29 @@ final class CurlConfigurator
      */
     public function configure(Request $request, ResponseAccumulator $accumulator, mixed $upload): array
     {
-        $options = $this->optionsBuilder->build($request);
-        $options[CURLOPT_HEADERFUNCTION] = $this->headerSink($accumulator);
-        $options[CURLOPT_WRITEFUNCTION] = $this->bodySink($accumulator);
-        $options += $this->progressOptions($request);
+        $options = array_replace($this->optionsBuilder->build($request), $this->receivers($accumulator));
+        $options += $this->progressOptions($request, $accumulator);
 
         return $options + $this->uploadOptions($request, $upload);
+    }
+
+    /**
+     * Опции приёма заголовков и тела в накопитель.
+     *
+     * Файл-приёмник отдаётся cURL напрямую (`CURLOPT_FILE`): тело пишется
+     * нативно, без колбэка и промежуточных строк PHP.
+     *
+     * @param ResponseAccumulator $accumulator накопитель ответа
+     *
+     * @return array<int, mixed> колбэки приёма данных и файл-приёмник
+     */
+    public function receivers(ResponseAccumulator $accumulator): array
+    {
+        $file = $accumulator->fileStream();
+
+        $body = $file === null ? [CURLOPT_WRITEFUNCTION => $this->bodySink($accumulator)] : [CURLOPT_FILE => $file];
+
+        return [CURLOPT_HEADERFUNCTION => $this->headerSink($accumulator)] + $body;
     }
 
     /**
@@ -80,17 +97,21 @@ final class CurlConfigurator
     /**
      * Опции колбэка прогресса.
      *
-     * @param Request $request запрос
+     * Колбэк нужен пользовательскому обработчику прогресса и файлу-приёмнику:
+     * при записи в файл предел размера тела сверяется по счётчику прогресса.
      *
-     * @return array<int, mixed> опции прогресса (пусто, если колбэк не задан)
+     * @param Request $request запрос
+     * @param ResponseAccumulator $accumulator накопитель ответа
+     *
+     * @return array<int, mixed> опции прогресса (пусто, если колбэк не нужен)
      *
      * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
-    private function progressOptions(Request $request): array
+    private function progressOptions(Request $request, ResponseAccumulator $accumulator): array
     {
         $progress = $request->progress();
 
-        if ($progress === null) {
+        if ($progress === null && $accumulator->fileStream() === null) {
             return [];
         }
 
@@ -100,8 +121,17 @@ final class CurlConfigurator
             int $downloadNow,
             int $uploadTotal,
             int $uploadNow,
-        ) use ($progress): int {
-            $progress($downloadTotal, $downloadNow, $uploadTotal, $uploadNow);
+        ) use (
+            $progress,
+            $accumulator
+        ): int {
+            if ($accumulator->exceeds($downloadNow)) {
+                return 1;
+            }
+
+            if ($progress !== null) {
+                $progress($downloadTotal, $downloadNow, $uploadTotal, $uploadNow);
+            }
 
             return 0;
         };

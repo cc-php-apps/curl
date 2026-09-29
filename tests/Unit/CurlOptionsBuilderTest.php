@@ -50,6 +50,22 @@ final class CurlOptionsBuilderTest extends TestCase
         );
     }
 
+    public function testLargeReceiveBufferOnlyForStreamedBodies(): void
+    {
+        $streamed = new Request(
+            'GET',
+            Uri::parse('https://example.com/p'),
+            new Headers(),
+            null,
+            null,
+            new RequestOptions(),
+            sys_get_temp_dir() . '/sink.bin',
+        );
+
+        self::assertSame(262_144, $this->builder->build($streamed)[CURLOPT_BUFFERSIZE]);
+        self::assertArrayNotHasKey(CURLOPT_BUFFERSIZE, $this->builder->build($this->request()));
+    }
+
     public function testBasics(): void
     {
         $options = $this->builder->build($this->request());

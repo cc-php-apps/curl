@@ -20,12 +20,27 @@
 | Защита от SSRF | [SSRF](Feature-Ssrf.md) | блок приватных сетей на каждом хопе |
 | Безопасность | [Безопасность](Feature-Security.md) | маскирование секретов, mTLS, пиннинг, лимит ответа |
 | Инструменты тестирования | [Тестирование](Feature-Testing-tools.md) | мок-обработчик, экспорт в команду `curl` |
+| PSR-18 клиент | [Psr18](Feature-Psr18.md) | адаптер PSR-18 поверх всего конвейера |
+| Промисы и асинхронность | [Promises](Feature-Promises.md) | `sendAsync`, `then`, `all`/`settle`/`any` |
+| Базовый URI, шаблоны RFC 6570 и IDN | [Uri](Feature-Uri.md) | база, шаблоны RFC 6570, punycode |
+| Middleware, хуки и история | [Middleware](Feature-Middleware.md) | хуки, история, исключения 4xx/5xx |
+| Логирование PSR-3 | [Logging](Feature-Logging.md) | PSR-3 с маскированием секретов |
+| HTTP-кэш (RFC 9111) | [Cache](Feature-Cache.md) | PSR-16, `Cache-Control`, `ETag`/`304` |
+| Прокси и ротация | [Proxy](Feature-Proxy.md) | HTTP/SOCKS5, `no_proxy`, ротация с failover |
+| Ограничение частоты запросов | [Rate-limit](Feature-Rate-limit.md) | скользящее окно, глобально или по хосту |
+| Аутентификация | [Auth](Feature-Auth.md) | Basic, Bearer, Digest, NTLM, WSSE |
+| Настройки по шаблону URL | [Scoping](Feature-Scoping.md) | настройки по регулярному выражению URL |
+| Server-Sent Events | [Sse](Feature-Sse.md) | поток событий с переподключением |
+| HAR: экспорт и воспроизведение | [Har](Feature-Har.md) | экспорт HAR 1.2 и воспроизведение |
+| Транспорт без ext-curl | [Stream-transport](Feature-Stream-transport.md) | те же запросы без расширения cURL |
+| Сегментная параллельная загрузка | [Segmented-download](Feature-Segmented-download.md) | параллельные `Range`-сегменты |
+| HTTP/2 server push | [Server-push](Feature-Server-push.md) | приём push с защитой источника |
 
 ## Сравнение возможностей с аналогами
 
 См. отдельную страницу [Сравнение с аналогами](Comparison.md) — таблицы
 функционала, производительности, памяти, безопасности и качества кода с графой
-🏆 Победитель для пяти популярных решений.
+🏆 Победитель для семи популярных решений и нативного ext-curl.
 
 ---
 

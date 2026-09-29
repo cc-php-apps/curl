@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CloudCastle\Curl\Retry;
 
+use CloudCastle\Curl\Exception\TimeoutException;
+use CloudCastle\Curl\Request;
+use CloudCastle\Curl\Response;
+
 /**
  * Политика повторного выполнения запроса.
  *
@@ -28,6 +32,8 @@ final class RetryPolicy
      * @param bool $retryOnNetworkError повторять ли при сетевых сбоях
      * @param bool $retryOnTimeout повторять ли при таймаутах
      * @param bool $respectRetryAfter учитывать ли заголовок `Retry-After`
+     * @param (\Closure(Request, ?Response, ?\Throwable, int): bool)|null $decider собственное решение о повторе
+     *        (запрос, ответ или ошибка, номер попытки); заменяет проверку статусов и типов ошибок
      */
     public function __construct(
         private readonly int $maxRetries = 0,
@@ -36,6 +42,7 @@ final class RetryPolicy
         private readonly bool $retryOnNetworkError = true,
         private readonly bool $retryOnTimeout = true,
         private readonly bool $respectRetryAfter = true,
+        private readonly ?\Closure $decider = null,
     ) {
         $this->retryStatuses = array_fill_keys($retryStatuses, true);
     }
@@ -90,6 +97,32 @@ final class RetryPolicy
     public function respectsRetryAfter(): bool
     {
         return $this->respectRetryAfter;
+    }
+
+    /**
+     * Нужен ли повтор после завершившейся попытки (без учёта лимита попыток).
+     *
+     * Если задан собственный решатель — решает он; иначе ответ повторяется по
+     * набору статусов, а ошибка — по типу (таймаут или прочий сетевой сбой).
+     *
+     * @param Request $request запрос
+     * @param Response|null $response полученный ответ или `null`
+     * @param \Throwable|null $error возникшая ошибка или `null`
+     * @param int $attempt номер завершившейся попытки (>= 1)
+     *
+     * @return bool `true`, если повтор нужен
+     */
+    public function shouldRetry(Request $request, ?Response $response, ?\Throwable $error, int $attempt): bool
+    {
+        if ($this->decider instanceof \Closure) {
+            return ($this->decider)($request, $response, $error, $attempt);
+        }
+
+        if ($response instanceof Response) {
+            return $this->retriesStatus($response->status());
+        }
+
+        return $error instanceof TimeoutException ? $this->retryOnTimeout : $this->retryOnNetworkError;
     }
 
     /**

@@ -56,7 +56,7 @@ final class RetryMiddleware implements MiddlewareInterface
             try {
                 $response = $next($request);
 
-                if ($attempt > $policy->maxRetries() || !$policy->retriesStatus($response->status())) {
+                if ($attempt > $policy->maxRetries() || !$policy->shouldRetry($request, $response, null, $attempt)) {
                     return $response;
                 }
 
@@ -86,13 +86,7 @@ final class RetryMiddleware implements MiddlewareInterface
     {
         $policy = $request->options()->retry();
 
-        if ($attempt > $policy->maxRetries()) {
-            return false;
-        }
-
-        $isTimeout = $error instanceof \CloudCastle\Curl\Exception\TimeoutException;
-
-        return $isTimeout ? $policy->retriesTimeout() : $policy->retriesNetworkError();
+        return $attempt <= $policy->maxRetries() && $policy->shouldRetry($request, null, $error, $attempt);
     }
 
     /**

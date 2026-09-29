@@ -33,8 +33,11 @@ final class PendingRequest
      */
     private array $query = [];
 
-    /** @var string|(callable(string): void)|null приёмник тела ответа */
+    /** @var string|(callable(string): mixed)|null приёмник тела ответа */
     private mixed $sink = null;
+
+    /** @var (callable(int, Headers): mixed)|null проверка заголовков ответа до приёма тела */
+    private mixed $onHeaders = null;
 
     /** @var (callable(int, int, int, int): void)|null обратный вызов прогресса */
     private mixed $progress = null;
@@ -464,13 +467,21 @@ final class PendingRequest
     /**
      * Сохранять тело ответа в приёмник (файл или обработчик чанков).
      *
-     * @param string|(callable(string): void) $sink путь к файлу или обработчик чанков
+     * Обработчик чанков может вернуть `false`, чтобы отменить передачу: ответ
+     * вернётся с уже полученной частью данных, без исключения. Обработчик
+     * заголовков получает код состояния и заголовки итогового ответа до приёма
+     * тела; возврат `false` отменяет передачу (например, если `Content-Length`
+     * слишком велик или тип содержимого не подходит).
+     *
+     * @param string|(callable(string): mixed) $sink путь к файлу или обработчик чанков
+     * @param (callable(int, Headers): mixed)|null $onHeaders проверка заголовков до приёма тела
      *
      * @return $this этот же конструктор
      */
-    public function withSink(string|callable $sink): self
+    public function withSink(string|callable $sink, ?callable $onHeaders = null): self
     {
         $this->sink = $sink;
+        $this->onHeaders = $onHeaders;
 
         return $this;
     }
@@ -522,6 +533,7 @@ final class PendingRequest
             $this->sink,
             $this->progress,
             $this->resumeFrom,
+            $this->onHeaders,
         );
     }
 

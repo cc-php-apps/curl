@@ -28,13 +28,16 @@ final class HeaderParser
     {
         $status = 0;
         $reason = '';
-        $headers = new Headers();
+        $groups = [];
 
         foreach ($lines as $line) {
-            if (preg_match('#^HTTP/\d(?:\.\d)?\s+(\d{3})\s*(.*)#', $line, $match) === 1) {
+            if (
+                str_starts_with($line, 'HTTP/')
+                && preg_match('#^HTTP/\d(?:\.\d)?\s+(\d{3})\s*(.*)#', $line, $match) === 1
+            ) {
                 $status = (int) $match[1];
                 $reason = trim($match[2]);
-                $headers = new Headers();
+                $groups = [];
 
                 continue;
             }
@@ -46,13 +49,14 @@ final class HeaderParser
             }
 
             $name = trim(substr($line, 0, $separator));
-            $value = substr($line, $separator + 1);
 
             if ($name !== '') {
-                $headers = $headers->withAdded($name, $value);
+                $key = strtolower($name);
+                $groups[$key] ??= [$name, []];
+                $groups[$key][1][] = substr($line, $separator + 1);
             }
         }
 
-        return ['status' => $status, 'reason' => $reason, 'headers' => $headers];
+        return ['status' => $status, 'reason' => $reason, 'headers' => Headers::fromGroups($groups)];
     }
 }

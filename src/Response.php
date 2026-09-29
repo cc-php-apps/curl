@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CloudCastle\Curl;
 
+use CloudCastle\Curl\Exception\HttpStatusException;
 use CloudCastle\Curl\Exception\JsonException;
 use CloudCastle\Curl\Exception\ResponseFormatException;
 use CloudCastle\Parser\Json\Exception\MalformedJsonException;
@@ -37,6 +38,8 @@ final class Response implements Stringable
      * @param Timing $timing тайминги выполнения
      * @param string $effectiveUrl итоговый адрес после перенаправлений
      * @param string|null $sinkPath путь файла-приёмника при потоковой загрузке
+     * @param array<array-key, mixed> $info полные сведения об обмене (`curl_getinfo`)
+     * @param list<string> $redirects адреса пройденных перенаправлений (по порядку)
      */
     public function __construct(
         private readonly int $status,
@@ -46,6 +49,8 @@ final class Response implements Stringable
         private readonly Timing $timing = new Timing(),
         private readonly string $effectiveUrl = '',
         private readonly ?string $sinkPath = null,
+        private readonly array $info = [],
+        private readonly array $redirects = [],
     ) {
     }
 
@@ -140,6 +145,105 @@ final class Response implements Stringable
     public function sinkPath(): ?string
     {
         return $this->sinkPath;
+    }
+
+    /**
+     * Полные сведения об обмене (`curl_getinfo`): IP и порт сервера, размеры,
+     * число соединений, версия протокола и прочее.
+     *
+     * @return array<array-key, mixed> сведения (пусто, если обработчик их не даёт)
+     */
+    public function info(): array
+    {
+        return $this->info;
+    }
+
+    /**
+     * Цепочка сертификатов сервера (при включённом сборе в {@see Tuning}).
+     *
+     * @return list<array<array-key, mixed>> сертификаты от сервера к корню
+     */
+    public function certificates(): array
+    {
+        return $this->arrays($this->info['certinfo'] ?? null);
+    }
+
+    /**
+     * Отобрать массивы из значения-списка.
+     *
+     * @param mixed $value значение из сведений обмена
+     *
+     * @return list<array<array-key, mixed>> вложенные массивы
+     */
+    private function arrays(mixed $value): array
+    {
+        if (!\is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_filter($value, static fn (mixed $item): bool => \is_array($item) && $item !== []));
+    }
+
+    /**
+     * Адреса пройденных перенаправлений в порядке переходов.
+     *
+     * @return list<string> адреса (пусто, если перенаправлений не было)
+     */
+    public function redirects(): array
+    {
+        return $this->redirects;
+    }
+
+    /**
+     * Копия ответа с историей перенаправлений.
+     *
+     * @param list<string> $redirects адреса пройденных перенаправлений
+     *
+     * @return self новый ответ
+     */
+    public function withRedirects(array $redirects): self
+    {
+        return new self(
+            $this->status,
+            $this->reason,
+            $this->headers,
+            $this->body,
+            $this->timing,
+            $this->effectiveUrl,
+            $this->sinkPath,
+            $this->info,
+            $redirects,
+        );
+    }
+
+    /**
+     * Выбросить исключение, если ответ — ошибка клиента или сервера (4xx/5xx).
+     *
+     * @return $this этот же ответ, если он не ошибочный
+     *
+     * @throws HttpStatusException для кодов 400 и выше
+     */
+    public function throwIfError(): self
+    {
+        if ($this->status >= 400) {
+            throw HttpStatusException::fromResponse($this);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Разобрать тело пользовательским декодером.
+     *
+     * @template T
+     *
+     * @param callable(string): T $decoder декодер тела
+     *
+     * @return T результат декодера
+     */
+    public function decodeWith(callable $decoder): mixed
+    {
+        return $decoder($this->body);
     }
 
     /**

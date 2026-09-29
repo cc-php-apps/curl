@@ -11,7 +11,10 @@ use CloudCastle\Curl\Exception\CurlException;
  *
  * Принимает данные по мере поступления (`CURLOPT_HEADERFUNCTION`,
  * `CURLOPT_WRITEFUNCTION`): заголовки собираются построчно, тело либо буферизуется
- * в памяти, либо потоково пишется в приёмник (файл или обработчик чанков).
+ * в памяти, либо потоково пишется в приёмник (файл или обработчик чанков). cURL
+ * пишет файл-приёмник сам (`CURLOPT_FILE`), без копирования фрагментов в строки
+ * PHP; объём при этом сверяется с пределом по счётчику прогресса
+ * ({@see ResponseAccumulator::exceeds()}).
  * Как только объём тела превышает предел, приём прерывается — это ограничивает
  * потребление памяти сверху ещё во время загрузки.
  *
@@ -22,7 +25,7 @@ final class ResponseAccumulator
     /**
      * Обработчик чанков тела или `null` (предвычислен, чтобы не проверять тип на каждый чанк).
      *
-     * @var (callable(string): void)|null
+     * @var (callable(string): mixed)|null
      */
     private readonly mixed $chunkHandler;
 
@@ -40,6 +43,9 @@ final class ResponseAccumulator
     /** Признак превышения лимита размера. */
     private bool $overflowed = false;
 
+    /** Признак отмены передачи пользовательским обработчиком. */
+    private bool $aborted = false;
+
     /**
      * Открытый файловый ресурс приёмника или `null`.
      *
@@ -49,8 +55,9 @@ final class ResponseAccumulator
 
     /**
      * @param int $maxSize предел размера тела в байтах
-     * @param string|(callable(string): void)|null $sink приёмник тела (путь к файлу, обработчик чанков или `null`)
+     * @param string|(callable(string): mixed)|null $sink приёмник тела (путь к файлу, обработчик чанков или `null`)
      * @param bool $append дописывать ли в конец файла (режим докачки)
+     * @param (callable(int, \CloudCastle\Curl\Headers): mixed)|null $onHeaders проверка заголовков до приёма тела
      *
      * @throws CurlException если файл-приёмник не открывается
      */
@@ -58,6 +65,7 @@ final class ResponseAccumulator
         private readonly int $maxSize,
         private readonly mixed $sink = null,
         bool $append = false,
+        private readonly mixed $onHeaders = null,
     ) {
         $this->chunkHandler = is_callable($sink) ? $sink : null;
 
@@ -83,7 +91,29 @@ final class ResponseAccumulator
     {
         $this->headerLines[] = $line;
 
+        if ($this->onHeaders !== null && trim($line) === '' && !$this->acceptsHeaders($this->onHeaders)) {
+            $this->aborted = true;
+
+            return 0;
+        }
+
         return strlen($line);
+    }
+
+    /**
+     * Передать завершённый блок заголовков на проверку пользователю.
+     *
+     * Промежуточные ответы 1xx пропускаются: проверяется итоговый ответ.
+     *
+     * @param callable(int, \CloudCastle\Curl\Headers): mixed $onHeaders обработчик заголовков
+     *
+     * @return bool `false`, если обработчик отменил передачу
+     */
+    private function acceptsHeaders(callable $onHeaders): bool
+    {
+        $head = HeaderParser::parse($this->headerLines);
+
+        return $head['status'] < 200 || $onHeaders($head['status'], $head['headers']) !== false;
     }
 
     /**
@@ -105,7 +135,11 @@ final class ResponseAccumulator
         }
 
         if ($this->chunkHandler !== null) {
-            ($this->chunkHandler)($chunk);
+            if (($this->chunkHandler)($chunk) === false) {
+                $this->aborted = true;
+
+                return -1;
+            }
 
             return $length;
         }
@@ -119,6 +153,32 @@ final class ResponseAccumulator
         $this->body .= $chunk;
 
         return $length;
+    }
+
+    /**
+     * Проверить объём принятого тела по счётчику прогресса cURL.
+     *
+     * @param int $received число принятых байт тела
+     *
+     * @return bool `true`, если предел превышен (приём нужно прервать)
+     */
+    public function exceeds(int $received): bool
+    {
+        if ($received > $this->maxSize) {
+            $this->overflowed = true;
+        }
+
+        return $this->overflowed;
+    }
+
+    /**
+     * Открытый файл-приёмник для `CURLOPT_FILE`.
+     *
+     * @return resource|null поток файла или `null`, если тело пишется не в файл
+     */
+    public function fileStream(): mixed
+    {
+        return $this->sinkStream;
     }
 
     /**
@@ -149,6 +209,16 @@ final class ResponseAccumulator
     public function overflowed(): bool
     {
         return $this->overflowed;
+    }
+
+    /**
+     * Была ли передача отменена пользовательским обработчиком.
+     *
+     * @return bool `true`, если обработчик заголовков или чанков вернул `false`
+     */
+    public function aborted(): bool
+    {
+        return $this->aborted;
     }
 
     /**

@@ -20,6 +20,7 @@ final class Proxy
      * @param string|null $username имя пользователя для аутентификации на прокси
      * @param string|null $password пароль для аутентификации на прокси
      * @param bool $tunnel использовать ли туннелирование через `CONNECT`
+     * @param string|null $noProxy хосты в обход прокси через запятую (`CURLOPT_NOPROXY`) или `null`
      */
     public function __construct(
         private readonly string $url,
@@ -27,6 +28,7 @@ final class Proxy
         private readonly ?string $username = null,
         private readonly ?string $password = null,
         private readonly bool $tunnel = false,
+        private readonly ?string $noProxy = null,
     ) {
     }
 
@@ -86,5 +88,15 @@ final class Proxy
     public function tunnels(): bool
     {
         return $this->tunnel;
+    }
+
+    /**
+     * Хосты, к которым подключение идёт в обход прокси.
+     *
+     * @return string|null список через запятую (`*` — все) или `null`
+     */
+    public function noProxy(): ?string
+    {
+        return $this->noProxy;
     }
 }

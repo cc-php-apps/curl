@@ -32,6 +32,19 @@ namespace CloudCastle\Curl\Handler {
         return \curl_init($url);
     }
 
+    function curl_multi_setopt(\CurlMultiHandle $multiHandle, int $option, mixed $value): bool
+    {
+        if (CurlSimulator::isActive()) {
+            if (is_int($value) || is_callable($value)) {
+                CurlSimulator::multiOption($option, $value);
+            }
+
+            return true;
+        }
+
+        return \curl_multi_setopt($multiHandle, $option, $value);
+    }
+
     function curl_reset(\CurlHandle $handle): void
     {
         if (CurlSimulator::isActive()) {
@@ -108,6 +121,17 @@ namespace CloudCastle\Curl\Handler {
         }
 
         return \fclose($stream);
+    }
+
+    function usleep(int $microseconds): void
+    {
+        if (CurlSimulator::isActive()) {
+            CurlSimulator::recordSleep($microseconds);
+
+            return;
+        }
+
+        \usleep($microseconds);
     }
 }
 
@@ -196,7 +220,7 @@ namespace CloudCastle\Curl {
     function curl_multi_select(\CurlMultiHandle $multiHandle, float $timeout = 1.0): int
     {
         if (CurlSimulator::isActive()) {
-            CurlSimulator::multiSelect();
+            CurlSimulator::multiSelect($timeout);
 
             return 0;
         }
@@ -235,7 +259,11 @@ namespace CloudCastle\Curl {
     {
         if (!CurlSimulator::isActive()) {
             \curl_multi_close($multiHandle);
+
+            return;
         }
+
+        CurlSimulator::recordMultiClose();
     }
 
     function curl_share_init(): \CurlShareHandle
@@ -262,6 +290,38 @@ namespace CloudCastle\Curl {
     function fopen(string $filename, string $mode, bool $useIncludePath = false): mixed
     {
         $stream = \fopen($filename, $mode, $useIncludePath);
+
+        if ($stream !== false && CurlSimulator::isActive()) {
+            CurlSimulator::recordOpen();
+        }
+
+        return $stream;
+    }
+
+    /**
+     * @param resource $stream
+     */
+    function fclose($stream): bool
+    {
+        if (CurlSimulator::isActive()) {
+            CurlSimulator::recordClose();
+        }
+
+        return \fclose($stream);
+    }
+}
+
+namespace CloudCastle\Curl\Stream {
+    use CloudCastle\Curl\Tests\Support\CurlSimulator;
+
+    /**
+     * @param resource|null $context
+     *
+     * @return resource|false
+     */
+    function fopen(string $filename, string $mode, bool $useIncludePath = false, $context = null): mixed
+    {
+        $stream = \fopen($filename, $mode, $useIncludePath, $context);
 
         if ($stream !== false && CurlSimulator::isActive()) {
             CurlSimulator::recordOpen();

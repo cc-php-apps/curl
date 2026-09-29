@@ -26,6 +26,12 @@ use CloudCastle\Curl\Tls;
 final class CurlOptionsBuilder
 {
     /**
+     * Буфер приёма при потоковой выдаче тела: крупные фрагменты сокращают число
+     * вызовов колбэка записи и ускоряют загрузку больших файлов.
+     */
+    private const SINK_BUFFER = 262_144;
+
+    /**
      * Настройки выполнения, для которых закэширована постоянная часть опций.
      */
     private ?RequestOptions $cachedOptions = null;
@@ -57,7 +63,9 @@ final class CurlOptionsBuilder
         $options += $this->auth($request->auth());
         $options += $this->constant($request->options());
 
-        return $options + $this->resume($request->resumeFrom());
+        $options += $this->resume($request->resumeFrom());
+
+        return $request->sink() === null ? $options : $options + [CURLOPT_BUFFERSIZE => self::SINK_BUFFER];
     }
 
     /**
@@ -73,7 +81,8 @@ final class CurlOptionsBuilder
             $this->cachedOptions = $options;
             $this->constantOptions = $this->tls($options->tls())
                 + $this->transfer($options)
-                + $this->proxyOptions($options->proxy());
+                + $this->proxyOptions($options->proxy())
+                + $options->tuning()->toCurlOptions();
         }
 
         return $this->constantOptions;
@@ -120,9 +129,13 @@ final class CurlOptionsBuilder
             $headers = $headers->with('Content-Type', $body->contentType());
         }
 
-        $headers = $this->applyBearer($headers, $request->auth());
+        $lines = $this->applyBearer($headers, $request->auth())->toLines();
 
-        return [CURLOPT_HTTPHEADER => $headers->toLines()];
+        if (!$request->options()->tuning()->expectsContinue() && !$headers->has('Expect')) {
+            $lines[] = 'Expect:';
+        }
+
+        return [CURLOPT_HTTPHEADER => $lines];
     }
 
     /**
@@ -279,6 +292,10 @@ final class CurlOptionsBuilder
 
         if ($proxy->credentials() !== null) {
             $options[CURLOPT_PROXYUSERPWD] = $proxy->credentials();
+        }
+
+        if ($proxy->noProxy() !== null) {
+            $options[CURLOPT_NOPROXY] = $proxy->noProxy();
         }
 
         return $options;

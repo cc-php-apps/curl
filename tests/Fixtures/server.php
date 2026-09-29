@@ -73,6 +73,48 @@ if ($path === '/status') {
     return;
 }
 
+if ($path === '/sized') {
+    header('Content-Type: text/plain');
+    header('Content-Length: 5');
+    echo 'hello';
+
+    return;
+}
+
+if ($path === '/slow') {
+    header('Content-Type: text/plain');
+    echo 'a';
+    flush();
+    sleep(2);
+    echo 'b';
+
+    return;
+}
+
+if ($path === '/delay') {
+    usleep(1000 * (int) ($_GET['ms'] ?? 0));
+    echo 'delayed';
+
+    return;
+}
+
+if ($path === '/big') {
+    header('Content-Type: application/octet-stream');
+    $chunk = str_repeat('B', 65536);
+
+    for ($i = 0, $n = 16 * (int) ($_GET['mb'] ?? 1); $i < $n; ++$i) {
+        echo $chunk;
+    }
+
+    return;
+}
+
+if ($path === '/redirect-to') {
+    header('Location: ' . ($_GET['url'] ?? '/get'), true, 302);
+
+    return;
+}
+
 if ($path === '/set-cookie') {
     header('Set-Cookie: sid=integration; Path=/');
     echo 'cookie-set';

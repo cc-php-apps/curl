@@ -36,6 +36,7 @@ final class RequestOptions
      * @param int|null $forceIpVersion принудительная версия IP (`CURL_IPRESOLVE_*`) или `null`
      * @param ShareHandle|null $share общий пул cURL (DNS/TLS/cookie/соединения) или `null`
      * @param list<string> $resolve записи `CURLOPT_RESOLVE` (`host:port:ip`) — внутренний канал защиты от SSRF
+     * @param Tuning $tuning тонкая настройка транспорта
      */
     public function __construct(
         private readonly float $timeout = 30.0,
@@ -55,6 +56,7 @@ final class RequestOptions
         private readonly ?int $forceIpVersion = null,
         private readonly ?ShareHandle $share = null,
         private readonly array $resolve = [],
+        private readonly Tuning $tuning = new Tuning(),
     ) {
     }
 
@@ -233,6 +235,16 @@ final class RequestOptions
     }
 
     /**
+     * Тонкая настройка транспорта.
+     *
+     * @return Tuning настройка транспорта
+     */
+    public function tuning(): Tuning
+    {
+        return $this->tuning;
+    }
+
+    /**
      * Копия настроек с изменёнными полями.
      *
      * Любой параметр со значением `null` (для нескалярных — специальный маркер)
@@ -257,6 +269,7 @@ final class RequestOptions
      * @param int|null $forceIpVersion новая версия IP
      * @param ShareHandle|null $share новый общий пул cURL
      * @param list<string>|null $resolve новые записи `CURLOPT_RESOLVE`
+     * @param Tuning|null $tuning новая тонкая настройка транспорта
      *
      * @return self новый экземпляр настроек
      */
@@ -279,6 +292,7 @@ final class RequestOptions
         ?int $forceIpVersion = null,
         ?ShareHandle $share = null,
         ?array $resolve = null,
+        ?Tuning $tuning = null,
     ): self {
         return new self(
             $timeout ?? $this->timeout,
@@ -298,6 +312,7 @@ final class RequestOptions
             $forceIpVersion ?? $this->forceIpVersion,
             $share ?? $this->share,
             $resolve ?? $this->resolve,
+            $tuning ?? $this->tuning,
         );
     }
 }
