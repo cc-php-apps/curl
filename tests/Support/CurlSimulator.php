@@ -122,6 +122,21 @@ final class CurlSimulator
     private static array $multiMessages = [];
 
     /**
+     * @var array<int, int|callable> опции мульти-дескриптора (из `curl_multi_setopt`)
+     */
+    private static array $multiOptions = [];
+
+    /**
+     * @var list<array<array-key, mixed>> заголовки PUSH_PROMISE, которые сервер «протолкнёт» при следующем обмене
+     */
+    private static array $pushes = [];
+
+    /**
+     * @var list<int> решения колбэка push (`CURL_PUSH_OK`/`CURL_PUSH_DENY`)
+     */
+    private static array $pushDecisions = [];
+
+    /**
      * Сбросить всё состояние симулятора (вызывается в setUp/tearDown).
      */
     public static function reset(): void
@@ -156,6 +171,82 @@ final class CurlSimulator
         self::$resultByHandle = $results;
         self::$multiPending = [];
         self::$multiMessages = [];
+        self::$multiOptions = [];
+        self::$pushes = [];
+        self::$pushDecisions = [];
+    }
+
+    /**
+     * Запомнить опцию мульти-дескриптора (из подменённого `curl_multi_setopt`).
+     *
+     * @param int $option опция `CURLMOPT_*`
+     * @param int|callable $value значение
+     */
+    public static function multiOption(int $option, int|callable $value): void
+    {
+        self::$multiOptions[$option] = $value;
+    }
+
+    /**
+     * Заданные опции мульти-дескриптора.
+     *
+     * @return array<int, int|callable> опции `CURLMOPT_*`
+     */
+    public static function multiOptions(): array
+    {
+        return self::$multiOptions;
+    }
+
+    /**
+     * Протолкнуть ресурс при следующем мульти-обмене (от имени первого ожидающего запроса).
+     *
+     * Принятый push получает следующий сценарий из очереди ответов после исходного запроса.
+     *
+     * @param array<array-key, mixed> $headers заголовки PUSH_PROMISE «имя:значение» (как их отдаёт libcurl)
+     */
+    public static function queuePush(array $headers): void
+    {
+        self::$pushes[] = $headers;
+    }
+
+    /**
+     * Решения колбэка push в порядке вызова.
+     *
+     * @return list<int> `CURL_PUSH_OK`/`CURL_PUSH_DENY`
+     */
+    public static function pushDecisions(): array
+    {
+        return self::$pushDecisions;
+    }
+
+    /**
+     * Вызвать колбэк push для запланированных обещаний; принятые — добавить в обмен.
+     */
+    private static function deliverPushes(): void
+    {
+        $callback = self::asCallable(self::$multiOptions[CURLMOPT_PUSHFUNCTION] ?? null);
+        $parent = self::$multiPending[0] ?? null;
+
+        if ($callback === null || $parent === null) {
+            return;
+        }
+
+        foreach (self::$pushes as $headers) {
+            $pushed = \curl_init();
+
+            if ($pushed === false) {
+                throw new \RuntimeException('Не удалось создать дескриптор push.');
+            }
+
+            $decision = self::toInt($callback($parent, $pushed, $headers));
+            self::$pushDecisions[] = $decision;
+
+            if ($decision === CURL_PUSH_OK) {
+                self::multiAdd($pushed);
+            }
+        }
+
+        self::$pushes = [];
     }
 
     /**
@@ -497,6 +588,7 @@ final class CurlSimulator
             );
         }
 
+        self::deliverPushes();
         $pending = self::$reverseMulti ? array_reverse(self::$multiPending) : self::$multiPending;
 
         foreach ($pending as $handle) {

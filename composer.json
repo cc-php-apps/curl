@@ -159,6 +159,15 @@
         "cs-fix": "php-cs-fixer fix --verbose",
         "deps-audit": "composer audit",
         "deptrac": "deptrac analyse --fail-on-uncovered --report-uncovered",
+        "docs:build": [
+            "@docs:compare",
+            "@docs:generate"
+        ],
+        "docs:compare": [
+            "@putenv XDEBUG_MODE=off",
+            "@php -d memory_limit=1G benchmarks/compare.php"
+        ],
+        "docs:generate": "@php benchmarks/generate.php",
         "fix": [
             "@rector-fix",
             "@cs-fix",
@@ -209,6 +218,9 @@
         "cs-fix": "Автоисправление стиля кода",
         "deps-audit": "Проверка уязвимостей зависимостей (composer audit)",
         "deptrac": "Проверка архитектурных слоёв",
+        "docs:build": "Прогнать сравнительные тесты и сгенерировать таблицы сравнения",
+        "docs:compare": "Честные сравнительные замеры против аналогов (benchmarks/compare.php)",
+        "docs:generate": "Сгенерировать таблицы сравнения в README и wiki из результатов",
         "fix": "Автоисправления: Rector + PHP CS Fixer + PHPCBF",
         "infection": "Мутационное тестирование (алиас test:mutation)",
         "lint": "Проверка синтаксиса PHP",

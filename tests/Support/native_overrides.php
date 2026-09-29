@@ -32,6 +32,19 @@ namespace CloudCastle\Curl\Handler {
         return \curl_init($url);
     }
 
+    function curl_multi_setopt(\CurlMultiHandle $multiHandle, int $option, mixed $value): bool
+    {
+        if (CurlSimulator::isActive()) {
+            if (is_int($value) || is_callable($value)) {
+                CurlSimulator::multiOption($option, $value);
+            }
+
+            return true;
+        }
+
+        return \curl_multi_setopt($multiHandle, $option, $value);
+    }
+
     function curl_reset(\CurlHandle $handle): void
     {
         if (CurlSimulator::isActive()) {

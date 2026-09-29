@@ -6,6 +6,7 @@ namespace CloudCastle\Curl;
 
 use CloudCastle\Curl\Handler\CurlConfigurator;
 use CloudCastle\Curl\Handler\HeaderParser;
+use CloudCastle\Curl\Handler\PushAcceptor;
 use CloudCastle\Curl\Handler\ResponseAccumulator;
 use CloudCastle\Curl\Security\Redactor;
 use CloudCastle\Curl\Security\SsrfGuard;
@@ -44,6 +45,11 @@ final class Pool
      * @var array<array-key, PoolResult> накопленные результаты
      */
     private array $results = [];
+
+    /**
+     * @var PushAcceptor|null приём HTTP/2 server push (`null` — push отключён)
+     */
+    private ?PushAcceptor $push = null;
 
     /**
      * @param int $concurrency максимум одновременных запросов
@@ -94,6 +100,27 @@ final class Pool
     public function addRequest(Request $request): self
     {
         $this->requests[] = $request;
+
+        return $this;
+    }
+
+    /**
+     * Принимать ресурсы HTTP/2 server push.
+     *
+     * Сервер может заранее протолкнуть ресурсы, связанные с запросом (стили к
+     * странице, связанные сущности к ответу API), сэкономив круговые задержки.
+     * Принятый ресурс выдаётся отдельным результатом с ключом `push:<URL>`.
+     * Push с другого источника (схема, хост, порт), чем у исходного запроса,
+     * отклоняется всегда; остальные — по решению фильтра.
+     *
+     * @param (callable(string, array<string, string>): bool)|null $filter решение по URL и заголовкам
+     *                                                                   push-запроса (`null` — принимать все)
+     *
+     * @return $this этот же пул
+     */
+    public function acceptServerPush(?callable $filter = null): self
+    {
+        $this->push = new PushAcceptor($filter);
 
         return $this;
     }
@@ -152,8 +179,8 @@ final class Pool
      */
     private function run(array $pending): \Generator
     {
-        $this->resetState();
         $multi = curl_multi_init();
+        $this->push?->enable($multi, $this->pushed(...));
 
         try {
             $index = $this->fill($multi, $pending, 0);
@@ -173,6 +200,31 @@ final class Pool
         } finally {
             $this->abandon($multi);
         }
+    }
+
+    /**
+     * Колбэк HTTP/2 server push: зарегистрировать принятый обмен.
+     *
+     * @param PushAcceptor $push приёмник push
+     * @param \CurlHandle $parent дескриптор исходного запроса
+     * @param \CurlHandle $pushed дескриптор проталкиваемого ресурса
+     * @param array<array-key, non-empty-string> $headers заголовки PUSH_PROMISE
+     *
+     * @return int `CURL_PUSH_OK` или `CURL_PUSH_DENY`
+     */
+    private function pushed(PushAcceptor $push, \CurlHandle $parent, \CurlHandle $pushed, array $headers): int
+    {
+        $accepted = $push->accept($this->entries[spl_object_id($parent)][3] ?? null, $headers);
+
+        if ($accepted === null) {
+            return CURL_PUSH_DENY;
+        }
+
+        [$key, $accumulator, $request] = $accepted;
+        curl_setopt_array($pushed, $this->configurator->receivers($accumulator));
+        $this->entries[spl_object_id($pushed)] = [$key, $accumulator, null, $request, $pushed];
+
+        return CURL_PUSH_OK;
     }
 
     /**
@@ -299,15 +351,6 @@ final class Pool
         $this->closeUpload($upload);
 
         $this->results[$key] = $this->result($request, $accumulator, $errno, $error, $curlInfo);
-    }
-
-    /**
-     * Сбросить состояние перед новым прогоном.
-     */
-    private function resetState(): void
-    {
-        $this->entries = [];
-        $this->results = [];
     }
 
     /**

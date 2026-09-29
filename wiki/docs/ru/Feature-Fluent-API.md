@@ -43,6 +43,24 @@ flowchart LR
 - Каждый `with*` документирует ровно одно изменение.
 - Значение легко кэшировать и переиспользовать между запросами.
 
+## Сравнение с аналогами
+
+<!-- FEATURE-COMPARISON:START -->
+
+_Фрагмент общей [таблицы сравнения](Comparison.md), сгенерирован автоматически._
+
+| Возможность | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Победитель |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
+| Текучий построитель запроса | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | **CloudCastle** |
+| Базовый URI | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | поровну: 4 |
+| Шаблоны URI (RFC 6570) | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | поровну: 2 |
+| IDN-домены (punycode) | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | поровну: 4 |
+| Исключения на 4xx/5xx | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | поровну: 4 |
+| Проброс опций cURL | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | поровну: 7 |
+| **Всего** | **6/6** | 4/6 | 5/6 | 1/6 | 1/6 | 1/6 | 4/6 | 1/6 | 🏆 **CloudCastle** |
+
+<!-- FEATURE-COMPARISON:END -->
+
 ---
 
 **🇷🇺 Русский** · [🇬🇧 English](../en/Feature-Fluent-API.md) · [🇩🇪 Deutsch](../de/Feature-Fluent-API.md) · [🇫🇷 Français](../fr/Feature-Fluent-API.md) · [🇪🇸 Español](../es/Feature-Fluent-API.md) · [🇮🇹 Italiano](../it/Feature-Fluent-API.md)

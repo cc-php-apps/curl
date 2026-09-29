@@ -142,6 +142,21 @@ flowchart TD
     I --> J[cURL задаёт границу и Content-Type]
 ```
 
+## Сравнение с аналогами
+
+<!-- FEATURE-COMPARISON:START -->
+
+_Фрагмент общей [таблицы сравнения](Comparison.md), сгенерирован автоматически._
+
+| Возможность | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Победитель |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
+| Потоковая выгрузка файла | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | поровну: 4 |
+| multipart/form-data | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ | поровну: 5 |
+| Прогресс передачи | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | поровну: 5 |
+| **Всего** | **3/3** | **3/3** | **3/3** | 1/3 | 0/3 | **3/3** | 1/3 | 3/3 | поровну: 4 |
+
+<!-- FEATURE-COMPARISON:END -->
+
 ---
 
 **🇷🇺 Русский** · [🇬🇧 English](../en/Feature-Uploads.md) · [🇩🇪 Deutsch](../de/Feature-Uploads.md) · [🇫🇷 Français](../fr/Feature-Uploads.md) · [🇪🇸 Español](../es/Feature-Uploads.md) · [🇮🇹 Italiano](../it/Feature-Uploads.md)

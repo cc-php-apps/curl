@@ -44,6 +44,22 @@ flowchart TD
 - Нужен общий cookie-контекст между запросами (`shareCookies: true`).
 - Важна минимизация задержек на повторных TLS-хендшейках.
 
+## Сравнение с аналогами
+
+<!-- FEATURE-COMPARISON:START -->
+
+_Фрагмент общей [таблицы сравнения](Comparison.md), сгенерирован автоматически._
+
+| Возможность | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Победитель |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
+| curl_share: общий DNS/TLS/соединения | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | поровну: 2 |
+| Фиксация DNS (resolve) | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | поровну: 2 |
+| Выбор IPv4/IPv6 | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | поровну: 2 |
+| Привязка к сетевому интерфейсу | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | поровну: 2 |
+| **Всего** | **4/4** | 1/4 | 3/4 | 0/4 | 0/4 | 0/4 | 0/4 | 4/4 | 🏆 **CloudCastle** |
+
+<!-- FEATURE-COMPARISON:END -->
+
 ---
 
 **🇷🇺 Русский** · [🇬🇧 English](../en/Feature-Share.md) · [🇩🇪 Deutsch](../de/Feature-Share.md) · [🇫🇷 Français](../fr/Feature-Share.md) · [🇪🇸 Español](../es/Feature-Share.md) · [🇮🇹 Italiano](../it/Feature-Share.md)

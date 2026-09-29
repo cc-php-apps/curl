@@ -26,6 +26,12 @@ use CloudCastle\Curl\Tls;
 final class CurlOptionsBuilder
 {
     /**
+     * Буфер приёма при потоковой выдаче тела: крупные фрагменты сокращают число
+     * вызовов колбэка записи и ускоряют загрузку больших файлов.
+     */
+    private const SINK_BUFFER = 262_144;
+
+    /**
      * Настройки выполнения, для которых закэширована постоянная часть опций.
      */
     private ?RequestOptions $cachedOptions = null;
@@ -57,7 +63,9 @@ final class CurlOptionsBuilder
         $options += $this->auth($request->auth());
         $options += $this->constant($request->options());
 
-        return $options + $this->resume($request->resumeFrom());
+        $options += $this->resume($request->resumeFrom());
+
+        return $request->sink() === null ? $options : $options + [CURLOPT_BUFFERSIZE => self::SINK_BUFFER];
     }
 
     /**

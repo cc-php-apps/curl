@@ -41,12 +41,25 @@ final class CurlConfigurator
      */
     public function configure(Request $request, ResponseAccumulator $accumulator, mixed $upload): array
     {
-        $options = $this->optionsBuilder->build($request);
-        $options[CURLOPT_HEADERFUNCTION] = $this->headerSink($accumulator);
-        $options[CURLOPT_WRITEFUNCTION] = $this->bodySink($accumulator);
+        $options = array_replace($this->optionsBuilder->build($request), $this->receivers($accumulator));
         $options += $this->progressOptions($request);
 
         return $options + $this->uploadOptions($request, $upload);
+    }
+
+    /**
+     * Опции приёма заголовков и тела в накопитель.
+     *
+     * @param ResponseAccumulator $accumulator накопитель ответа
+     *
+     * @return array<int, callable(\CurlHandle, string): int> колбэки приёма данных
+     */
+    public function receivers(ResponseAccumulator $accumulator): array
+    {
+        return [
+            CURLOPT_HEADERFUNCTION => $this->headerSink($accumulator),
+            CURLOPT_WRITEFUNCTION => $this->bodySink($accumulator),
+        ];
     }
 
     /**

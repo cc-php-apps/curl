@@ -38,6 +38,14 @@ final class CurlConfiguratorTest extends TestCase
 
         self::assertSame(["X-A: 1\r\n"], $accumulator->headerLines());
         self::assertSame('body', $accumulator->body());
+        self::assertSame('https://x/', $options[CURLOPT_URL]);
+    }
+
+    public function testReceiversContainOnlyDataCallbacks(): void
+    {
+        $receivers = (new CurlConfigurator())->receivers(new ResponseAccumulator(1024));
+
+        self::assertSame([CURLOPT_HEADERFUNCTION, CURLOPT_WRITEFUNCTION], array_keys($receivers));
     }
 
     public function testNoProgressOptionsWithoutCallback(): void
