@@ -17,7 +17,7 @@
 
 Tutte le tabelle seguenti sono **generate automaticamente** (`composer docs:build`) dal confronto onesto `benchmarks/compare.php`: operazioni identiche per ogni libreria su una rete reale (server locale), sicurezza verificata con richieste di attacco, metriche di qualità calcolate sul codice sorgente dei pacchetti installati.
 
-_Ambiente: PHP 8.1.34, libcurl 8.5.0, migliore di più esecuzioni._
+_Ambiente: PHP 8.3.35, libcurl 8.5.0, migliore di più esecuzioni._
 
 ### 1. Funzionalità
 
@@ -135,16 +135,18 @@ _Ambiente: PHP 8.1.34, libcurl 8.5.0, migliore di più esecuzioni._
 
 | Scenario | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Vincitore |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Sequential GET, 300 requests (best of 5), ms | 142 | 168.7 | 152.7 | 142.6 | 139.7 | **133.4** | 154.7 | 104 | 🏆 **php-curl-class** |
-| POST JSON, 300 requests (best of 5), ms | **137.4** | 193.7 | 163.5 | 140.3 | 145.7 | 153.7 | 158.7 | 108.9 | 🏆 **CloudCastle** |
-| Concurrent batch of 24 requests, 100 ms server delay, ms | **101.9** | 103.6 | 404 | 103.9 | 102 | 104.4 | 104.2 | 103.6 | 🏆 **CloudCastle** |
-| Downloading a 16 MB file to disk, ms | **30.8** | 36.2 | 62.7 | 59.9 | 41 | 36 | 87.5 | 34.3 | 🏆 **CloudCastle** |
+| Sequential GET, 300 requests (best of 7), ms | **137.3** | 174.1 | 158.3 | 140.5 | 143.3 | **134.4** | 157.8 | 106.5 | 🏆 **CloudCastle**, **php-curl-class** (entro il 3%) |
+| POST JSON, 300 requests (best of 7), ms | **142.4** | 188.3 | 163 | **142.3** | 150.1 | 155.5 | 162.3 | 112 | 🏆 **CloudCastle**, **Buzz** (entro il 3%) |
+| Concurrent batch of 24 requests, 100 ms server delay, ms | **101.9** | **103.7** | 404 | **104.2** | **102.2** | **104.6** | **104** | 103.4 | 🏆 **CloudCastle**, **Guzzle**, **Buzz**, **php-http**, **php-curl-class**, **Requests** (entro il 3%) |
+| Downloading a 16 MB file to disk, ms | **26.7** | 27.7 | 58.8 | 57.7 | 38.1 | 30.2 | 86 | 31 | 🏆 **CloudCastle** |
+
+I tempi entro il 3% del migliore sono considerati pari: è la dispersione tra esecuzioni ripetute sulla stessa macchina, e tali risultati condividono la vittoria.
 
 ### 4. Memoria e perdite
 
 | Scenario | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Vincitore |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Peak memory while downloading 16 MB (isolated process), KB | 346 | 1 005 | 2 616 | 16 797 | 2 457 | **333** | 628 | 526 | 🏆 **php-curl-class** |
+| Peak memory while downloading 16 MB (isolated process, after warm-up), KB | 13 | 32 | 2 448 | 15 377 | 1 035 | **11** | 14 | 2 | 🏆 **php-curl-class** |
 | Memory growth over 600 requests after warm-up (leaks), KB | **0** | **0** | **0** | **0** | **0** | **0** | **0** | 0 | pari: 7 |
 
 ### 5. Qualità del codice

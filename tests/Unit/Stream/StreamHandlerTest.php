@@ -150,6 +150,24 @@ final class StreamHandlerTest extends SimulatedTestCase
         self::assertNotContains('', $chunks);
     }
 
+    public function testProgressCountsBytesAcrossAllChunks(): void
+    {
+        $reports = [];
+        $request = new Request(
+            'GET',
+            $this->uri('/big?mb=1'),
+            sink: static fn (string $chunk): bool => $chunk !== '',
+            progress: static function (int $total, int $now) use (&$reports): void {
+                $reports[] = [$total, $now];
+            },
+        );
+
+        (new StreamHandler())->handle($request);
+
+        self::assertGreaterThan(1, count($reports));
+        self::assertSame([0, 1_048_576], end($reports));
+    }
+
     public function testResponseSizeLimit(): void
     {
         $options = (new RequestOptions())->with(maxResponseSize: 10);

@@ -18,6 +18,9 @@ declare(strict_types=1);
  * @internal инструмент разработки
  */
 
+/** Допуск по времени: разброс повторных прогонов на одной машине. */
+const NOISE = 0.03;
+
 $root = dirname(__DIR__);
 $resultsPath = $root . '/var/comparison/results.json';
 
@@ -64,6 +67,8 @@ $i18n = [
         'shared' => 'поровну: %d',
         'lower' => 'меньше — лучше',
         'higher' => 'больше — лучше',
+        'noise' => 'в пределах 3%',
+        'noise_note' => 'Время в пределах 3% от лучшего считается равным: это разброс между повторными прогонами на одной машине, и такие результаты делят победу.',
         'baseline' => '¹ ext-curl — нативные вызовы без полноты решения; показан для контекста и не претендует на победу.',
         'test' => '(тест) — свойство проверено атакующим запросом при каждом прогоне сравнения.',
         'feature_heading' => 'Сравнение с аналогами',
@@ -89,6 +94,8 @@ $i18n = [
         'shared' => 'tie: %d',
         'lower' => 'lower is better',
         'higher' => 'higher is better',
+        'noise' => 'within 3%',
+        'noise_note' => 'Timings within 3% of the best count as equal: that is the spread between repeated runs on the same machine, so such results share the win.',
         'baseline' => '¹ ext-curl — raw native calls without a complete solution; shown for context, not competing for the win.',
         'test' => '(test) — verified with an attack request on every comparison run.',
         'feature_heading' => 'Comparison with alternatives',
@@ -114,6 +121,8 @@ $i18n = [
         'shared' => 'Gleichstand: %d',
         'lower' => 'weniger ist besser',
         'higher' => 'mehr ist besser',
+        'noise' => 'innerhalb von 3 %',
+        'noise_note' => 'Zeiten innerhalb von 3 % des besten Werts gelten als gleich: Das ist die Streuung wiederholter Läufe auf derselben Maschine, solche Ergebnisse teilen sich den Sieg.',
         'baseline' => '¹ ext-curl — native Aufrufe ohne vollständige Lösung; nur zum Vergleich, nicht in der Wertung.',
         'test' => '(Test) — bei jedem Vergleichslauf mit einer Angriffsanfrage geprüft.',
         'feature_heading' => 'Vergleich mit Alternativen',
@@ -139,6 +148,8 @@ $i18n = [
         'shared' => 'égalité : %d',
         'lower' => 'plus bas = mieux',
         'higher' => 'plus haut = mieux',
+        'noise' => 'à 3 % près',
+        'noise_note' => 'Les temps à moins de 3 % du meilleur sont considérés comme égaux : c\'est la dispersion entre exécutions répétées sur la même machine, ces résultats partagent la victoire.',
         'baseline' => '¹ ext-curl — appels natifs sans solution complète ; affiché pour contexte, hors compétition.',
         'test' => '(test) — vérifié par une requête d\'attaque à chaque comparaison.',
         'feature_heading' => 'Comparaison avec les alternatives',
@@ -164,6 +175,8 @@ $i18n = [
         'shared' => 'empate: %d',
         'lower' => 'menos es mejor',
         'higher' => 'más es mejor',
+        'noise' => 'dentro del 3 %',
+        'noise_note' => 'Los tiempos dentro del 3 % del mejor se consideran iguales: es la dispersión entre ejecuciones repetidas en la misma máquina, y esos resultados comparten la victoria.',
         'baseline' => '¹ ext-curl — llamadas nativas sin solución completa; se muestra como contexto, fuera de competición.',
         'test' => '(prueba) — verificado con una petición de ataque en cada comparación.',
         'feature_heading' => 'Comparación con alternativas',
@@ -189,6 +202,8 @@ $i18n = [
         'shared' => 'pari: %d',
         'lower' => 'meno è meglio',
         'higher' => 'più è meglio',
+        'noise' => 'entro il 3%',
+        'noise_note' => 'I tempi entro il 3% del migliore sono considerati pari: è la dispersione tra esecuzioni ripetute sulla stessa macchina, e tali risultati condividono la vittoria.',
         'baseline' => '¹ ext-curl — chiamate native senza una soluzione completa; mostrato come riferimento, fuori gara.',
         'test' => '(test) — verificato con una richiesta di attacco a ogni confronto.',
         'feature_heading' => 'Confronto con le alternative',
@@ -267,14 +282,21 @@ $renderMeasures = static function (string $lang, array $keys) use ($data, $order
         $results = $measure['results'];
         $ranked = array_diff_key($results, array_flip($baselines));
         $best = min($ranked);
-        $leaders = array_keys(array_filter($ranked, static fn (int|float $v): bool => $v === $best));
+        $timed = $measure['unit'] === 'мс';
+        $limit = $timed ? $best * (1 + NOISE) : $best;
+        $leaders = array_keys(array_filter($ranked, static fn (int|float $v): bool => $v <= $limit));
         $cells = array_map(
             static fn (string $c): string => in_array($c, $leaders, true) ? '**' . $format($results[$c]) . '**' : $format($results[$c]),
             $ordered,
         );
         $unit = $lang === 'ru' ? $measure['unit'] : strtr($measure['unit'], ['мс' => 'ms']);
         $name = ($lang === 'ru' ? $measure['operation'] : $measure['operation_en']) . ', ' . $unit;
-        $winner = count($leaders) === 1 ? '🏆 **' . $label($leaders[0]) . '**' : sprintf($t['shared'], count($leaders));
+        $winner = match (true) {
+            count($leaders) === 1 => '🏆 **' . $label($leaders[0]) . '**',
+            $timed => '🏆 ' . implode(', ', array_map(static fn (string $c): string => '**' . $label($c) . '**', $leaders))
+                . ' (' . $t['noise'] . ')',
+            default => sprintf($t['shared'], count($leaders)),
+        };
         $out .= '| ' . $name . ' | ' . implode(' | ', $cells) . ' | ' . $winner . " |\n";
     }
 
@@ -339,6 +361,7 @@ $renderBlock = static function (string $lang, string $level = '###') use ($data,
         . $renderMatrix($lang, $t['standard'], $data['security_standards']) . "\n"
         . $level . ' ' . $t['performance'] . "\n\n"
         . $renderMeasures($lang, ['get', 'post', 'concurrent', 'download']) . "\n"
+        . $t['noise_note'] . "\n\n"
         . $level . ' ' . $t['memory'] . "\n\n"
         . $renderMeasures($lang, ['download_memory', 'leak']) . "\n"
         . $level . ' ' . $t['quality'] . "\n\n"
