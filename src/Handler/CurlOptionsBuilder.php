@@ -73,7 +73,8 @@ final class CurlOptionsBuilder
             $this->cachedOptions = $options;
             $this->constantOptions = $this->tls($options->tls())
                 + $this->transfer($options)
-                + $this->proxyOptions($options->proxy());
+                + $this->proxyOptions($options->proxy())
+                + $options->tuning()->toCurlOptions();
         }
 
         return $this->constantOptions;
@@ -120,9 +121,13 @@ final class CurlOptionsBuilder
             $headers = $headers->with('Content-Type', $body->contentType());
         }
 
-        $headers = $this->applyBearer($headers, $request->auth());
+        $lines = $this->applyBearer($headers, $request->auth())->toLines();
 
-        return [CURLOPT_HTTPHEADER => $headers->toLines()];
+        if (!$request->options()->tuning()->expectsContinue() && !$headers->has('Expect')) {
+            $lines[] = 'Expect:';
+        }
+
+        return [CURLOPT_HTTPHEADER => $lines];
     }
 
     /**
@@ -279,6 +284,10 @@ final class CurlOptionsBuilder
 
         if ($proxy->credentials() !== null) {
             $options[CURLOPT_PROXYUSERPWD] = $proxy->credentials();
+        }
+
+        if ($proxy->noProxy() !== null) {
+            $options[CURLOPT_NOPROXY] = $proxy->noProxy();
         }
 
         return $options;

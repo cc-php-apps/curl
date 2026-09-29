@@ -67,12 +67,14 @@ final class CurlHandler implements HandlerInterface
     #[\Override]
     public function handle(Request $request): Response
     {
+        $this->delay($request->options()->tuning()->delay());
         $handle = $this->acquireHandle();
 
         $accumulator = new ResponseAccumulator(
             $request->options()->maxResponseSize(),
             $request->sink(),
             $request->resumeFrom() > 0,
+            $request->onHeaders(),
         );
 
         $upload = $this->openUpload($request);
@@ -85,6 +87,18 @@ final class CurlHandler implements HandlerInterface
         }
 
         return $this->finish($request, $accumulator, $result);
+    }
+
+    /**
+     * Выдержать паузу перед отправкой, если она задана.
+     *
+     * @param float $seconds задержка в секундах
+     */
+    private function delay(float $seconds): void
+    {
+        if ($seconds > 0.0) {
+            usleep((int) round($seconds * 1_000_000.0));
+        }
     }
 
     /**
@@ -210,7 +224,7 @@ final class CurlHandler implements HandlerInterface
             throw ResponseSizeException::exceeded($request->options()->maxResponseSize());
         }
 
-        if (!$succeeded) {
+        if (!$succeeded && !$accumulator->aborted()) {
             throw $this->networkError($request, $errno, $error);
         }
 
@@ -225,6 +239,7 @@ final class CurlHandler implements HandlerInterface
             Timing::fromCurlInfo($info),
             $this->stringInfo($info, 'url'),
             $accumulator->usesSink() && \is_string($request->sink()) ? $request->sink() : null,
+            $info,
         );
     }
 

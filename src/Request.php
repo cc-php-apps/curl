@@ -26,9 +26,11 @@ final class Request
      * @param Body|null $body тело запроса (`null` — пустое тело)
      * @param Auth|null $auth учётные данные аутентификации или `null`
      * @param RequestOptions $options настройки выполнения
-     * @param string|(callable(string): void)|null $sink приёмник тела ответа (путь к файлу или обработчик чанков)
+     * @param string|(callable(string): mixed)|null $sink приёмник тела ответа (путь к файлу или обработчик чанков)
      * @param (callable(int, int, int, int): void)|null $progress обратный вызов прогресса
      * @param int $resumeFrom смещение докачки в байтах (0 — с начала)
+     * @param (callable(int, Headers): mixed)|null $onHeaders проверка заголовков ответа до приёма тела
+     *        (возврат `false` отменяет передачу)
      */
     public function __construct(
         private readonly string $method,
@@ -40,6 +42,7 @@ final class Request
         private readonly mixed $sink = null,
         private readonly mixed $progress = null,
         private readonly int $resumeFrom = 0,
+        private readonly mixed $onHeaders = null,
     ) {
         $this->body = $body ?? Body::none();
     }
@@ -107,7 +110,7 @@ final class Request
     /**
      * Приёмник тела ответа.
      *
-     * @return string|(callable(string): void)|null путь к файлу, обработчик чанков или `null`
+     * @return string|(callable(string): mixed)|null путь к файлу, обработчик чанков или `null`
      */
     public function sink(): string|callable|null
     {
@@ -132,6 +135,16 @@ final class Request
     public function resumeFrom(): int
     {
         return $this->resumeFrom;
+    }
+
+    /**
+     * Проверка заголовков ответа до приёма тела.
+     *
+     * @return (callable(int, Headers): mixed)|null обработчик или `null`
+     */
+    public function onHeaders(): ?callable
+    {
+        return $this->onHeaders;
     }
 
     /**
@@ -230,6 +243,7 @@ final class Request
             $this->sink,
             $this->progress,
             $this->resumeFrom,
+            $this->onHeaders,
         );
     }
 }

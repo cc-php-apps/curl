@@ -108,10 +108,21 @@ final class Pool
      */
     public function send(): array
     {
-        if ($this->requests === []) {
-            return [];
-        }
+        return iterator_to_array($this->stream(), true);
+    }
 
+    /**
+     * Выполнять запросы и выдавать результаты по мере готовности.
+     *
+     * Генератор отдаёт пары «ключ → {@see PoolResult}» в порядке завершения
+     * обменов, не накапливая все ответы в памяти: обработанный результат можно
+     * сразу отпустить. Досрочный выход из цикла (`break`) корректно освобождает
+     * незавершённые дескрипторы. Очередь запросов потребляется.
+     *
+     * @return \Generator<array-key, PoolResult> результаты по мере завершения
+     */
+    public function stream(): \Generator
+    {
         $pending = [];
 
         foreach ($this->requests as $key => $request) {
@@ -120,7 +131,9 @@ final class Pool
 
         $this->requests = [];
 
-        return $this->run($pending);
+        if ($pending !== []) {
+            yield from $this->run($pending);
+        }
     }
 
     /**
@@ -131,31 +144,65 @@ final class Pool
      * out-параметр `curl_multi_exec` намеренно не используется — состояние обмена
      * отслеживается точнее через `$entries`.
      *
-     * @param list<array{0: array-key, 1: Request}> $pending очередь «ключ + запрос»
+     * @param non-empty-list<array{0: array-key, 1: Request}> $pending очередь «ключ + запрос»
      *
-     * @return array<array-key, PoolResult> карта результатов
+     * @return \Generator<array-key, PoolResult> результаты по мере завершения
      *
      * @SuppressWarnings("PHPMD.UnusedLocalVariable")
      */
-    private function run(array $pending): array
+    private function run(array $pending): \Generator
     {
         $this->resetState();
         $multi = curl_multi_init();
-        $index = $this->fill($multi, $pending, 0);
 
-        do {
-            curl_multi_exec($multi, $running);
-            curl_multi_select($multi, 0.05);
+        try {
+            $index = $this->fill($multi, $pending, 0);
 
-            while (($info = curl_multi_info_read($multi)) !== false) {
-                $this->complete($multi, $info);
-                $index = $this->fill($multi, $pending, $index);
-            }
-        } while ($this->entries !== []);
+            do {
+                yield from $this->drain();
+                curl_multi_exec($multi, $running);
+                curl_multi_select($multi, 0.05);
 
+                while (($info = curl_multi_info_read($multi)) !== false) {
+                    $this->complete($multi, $info);
+                    $index = $this->fill($multi, $pending, $index);
+                }
+            } while ($this->entries !== []);
+
+            yield from $this->drain();
+        } finally {
+            $this->abandon($multi);
+        }
+    }
+
+    /**
+     * Отдать накопленные результаты и очистить буфер.
+     *
+     * @return \Generator<array-key, PoolResult> накопленные результаты
+     */
+    private function drain(): \Generator
+    {
+        $results = $this->results;
+        $this->results = [];
+
+        yield from $results;
+    }
+
+    /**
+     * Освободить незавершённые обмены и мульти-дескриптор.
+     *
+     * @param \CurlMultiHandle $multi мульти-дескриптор
+     */
+    private function abandon(\CurlMultiHandle $multi): void
+    {
+        foreach ($this->entries as [, $accumulator, $upload, , $handle]) {
+            curl_multi_remove_handle($multi, $handle);
+            $accumulator->close();
+            $this->closeUpload($upload);
+        }
+
+        $this->entries = [];
         curl_multi_close($multi);
-
-        return $this->results;
     }
 
     /**
@@ -209,6 +256,7 @@ final class Pool
             $request->options()->maxResponseSize(),
             $request->sink(),
             $request->resumeFrom() > 0,
+            $request->onHeaders(),
         );
         $upload = $this->openUpload($request);
 
@@ -310,7 +358,7 @@ final class Pool
             );
         }
 
-        if ($errno !== 0) {
+        if ($errno !== 0 && !$accumulator->aborted()) {
             $safeUrl = $this->redactor->redactUrl((string) $request->uri());
 
             return PoolResult::rejected(Exception\NetworkException::fromCurl(
@@ -333,6 +381,7 @@ final class Pool
             Timing::fromCurlInfo($info),
             isset($info['url']) && is_string($info['url']) ? $info['url'] : '',
             $sink,
+            $info,
         ));
     }
 

@@ -60,7 +60,7 @@ final class Uri implements \Stringable
         return new self(
             strtolower($parts['scheme'] ?? ''),
             $user === '' ? '' : $user . $pass,
-            strtolower($parts['host'] ?? ''),
+            Idn::toAscii(strtolower($parts['host'] ?? '')),
             $parts['port'] ?? null,
             $parts['path'] ?? '',
             $parts['query'] ?? '',
@@ -214,7 +214,7 @@ final class Uri implements \Stringable
             return self::parse($location);
         }
 
-        $host = isset($parts['host']) ? strtolower($parts['host']) : $this->host;
+        $host = isset($parts['host']) ? Idn::toAscii(strtolower($parts['host'])) : $this->host;
         $userInfo = isset($parts['host']) ? '' : $this->userInfo;
         $port = isset($parts['host']) ? ($parts['port'] ?? null) : $this->port;
         $path = $this->resolvePath($parts['path'] ?? '', isset($parts['host']));
