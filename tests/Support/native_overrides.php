@@ -109,6 +109,17 @@ namespace CloudCastle\Curl\Handler {
 
         return \fclose($stream);
     }
+
+    function usleep(int $microseconds): void
+    {
+        if (CurlSimulator::isActive()) {
+            CurlSimulator::recordSleep($microseconds);
+
+            return;
+        }
+
+        \usleep($microseconds);
+    }
 }
 
 namespace CloudCastle\Curl {
@@ -262,6 +273,38 @@ namespace CloudCastle\Curl {
     function fopen(string $filename, string $mode, bool $useIncludePath = false): mixed
     {
         $stream = \fopen($filename, $mode, $useIncludePath);
+
+        if ($stream !== false && CurlSimulator::isActive()) {
+            CurlSimulator::recordOpen();
+        }
+
+        return $stream;
+    }
+
+    /**
+     * @param resource $stream
+     */
+    function fclose($stream): bool
+    {
+        if (CurlSimulator::isActive()) {
+            CurlSimulator::recordClose();
+        }
+
+        return \fclose($stream);
+    }
+}
+
+namespace CloudCastle\Curl\Stream {
+    use CloudCastle\Curl\Tests\Support\CurlSimulator;
+
+    /**
+     * @param resource|null $context
+     *
+     * @return resource|false
+     */
+    function fopen(string $filename, string $mode, bool $useIncludePath = false, $context = null): mixed
+    {
+        $stream = \fopen($filename, $mode, $useIncludePath, $context);
 
         if ($stream !== false && CurlSimulator::isActive()) {
             CurlSimulator::recordOpen();

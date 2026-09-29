@@ -114,7 +114,7 @@ final class Psr18Client implements ClientInterface
         $headers = $this->client->headers();
 
         foreach ($request->getHeaders() as $name => $values) {
-            $headers = $headers->with((string) $name, array_values($values));
+            $headers = $headers->with((string) $name, $values);
         }
 
         $body = (string) $request->getBody();
@@ -146,11 +146,6 @@ final class Psr18Client implements ClientInterface
             $psr = $psr->withHeader($name, $values);
         }
 
-        $sink = $response->sinkPath();
-        $stream = $sink === null
-            ? $this->streamFactory->createStream($response->body())
-            : $this->streamFactory->createStreamFromFile($sink);
-
-        return $psr->withBody($stream);
+        return $psr->withBody($this->streamFactory->createStream($response->body()));
     }
 }

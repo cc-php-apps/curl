@@ -43,7 +43,7 @@ final class HarHandler implements HandlerInterface
     {
         try {
             /** @var array{log?: array{entries?: list<array{request: array{method: string, url: string}, response: array{status: int, statusText?: string, headers?: list<array{name: string, value: string}>, content?: array{text?: string, encoding?: string}}}>}} $document */
-            $document = json_decode($har, true, 512, JSON_THROW_ON_ERROR);
+            $document = json_decode($har, associative: true, flags: JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
             throw JsonException::decodeFailed($e->getMessage());
         }
@@ -83,7 +83,7 @@ final class HarHandler implements HandlerInterface
     #[\Override]
     public function handle(Request $request): Response
     {
-        $key = sprintf('%s %s', $request->method(), (string) $request->uri());
+        $key = sprintf('%s %s', $request->method(), $request->uri());
         $queue = $this->responses[$key] ?? [];
 
         if ($queue === []) {

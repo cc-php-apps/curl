@@ -133,17 +133,19 @@ final class StreamContextFactory
             return $headers;
         }
 
-        $method = $auth->curlMethod();
+        $bearer = $auth->headerValue();
 
-        if ($method === null) {
-            return $headers->with('Authorization', (string) $auth->headerValue());
+        if ($bearer !== null) {
+            return $headers->with('Authorization', $bearer);
         }
 
-        if ($method !== CURLAUTH_BASIC) {
+        $credentials = $auth->credentials();
+
+        if ($auth->curlMethod() !== CURLAUTH_BASIC || $credentials === null) {
             throw new RequestException('Потоковый транспорт поддерживает только Basic и Bearer аутентификацию.');
         }
 
-        return $headers->with('Authorization', 'Basic ' . base64_encode((string) $auth->credentials()));
+        return $headers->with('Authorization', 'Basic ' . base64_encode($credentials));
     }
 
     /**
@@ -257,7 +259,9 @@ final class StreamContextFactory
             throw new RequestException('Потоковый транспорт поддерживает только HTTP-прокси.');
         }
 
-        $address = explode('://', $proxy->url(), 2)[1] ?? $proxy->url();
+        $url = $proxy->url();
+        $scheme = strpos($url, '://');
+        $address = $scheme === false ? $url : substr($url, $scheme + 3);
         $credentials = $proxy->credentials();
 
         return [

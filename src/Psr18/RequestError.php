@@ -25,7 +25,7 @@ final class RequestError extends CurlException implements RequestExceptionInterf
         private readonly RequestInterface $request,
         ?\Throwable $previous = null,
     ) {
-        parent::__construct($message, 0, $previous);
+        parent::__construct($message, previous: $previous);
     }
 
     /**

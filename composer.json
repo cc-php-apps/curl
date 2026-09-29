@@ -46,6 +46,7 @@
     },
     "require-dev": {
         "cloud-castle/cache": "^1.2",
+        "cloud-castle/clock": "^1.4",
         "cloud-castle/http-request": "^1.0",
         "cloud-castle/http-response": "^1.0",
         "deptrac/deptrac": "^3.0 || ^4.0",

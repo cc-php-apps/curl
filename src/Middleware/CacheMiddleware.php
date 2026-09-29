@@ -8,6 +8,7 @@ use CloudCastle\Curl\Contract\MiddlewareInterface;
 use CloudCastle\Curl\Headers;
 use CloudCastle\Curl\Request;
 use CloudCastle\Curl\Response;
+use InvalidArgumentException;
 use Psr\SimpleCache\CacheInterface;
 
 /**
@@ -36,12 +37,18 @@ final class CacheMiddleware implements MiddlewareInterface
      * @param CacheInterface $cache PSR-16 хранилище
      * @param int $defaultTtl срок жизни ответа без явных указаний сервера (0 — не кэшировать)
      * @param (callable(): int)|null $clock источник Unix-времени (для тестов)
+     *
+     * @throws InvalidArgumentException если срок жизни по умолчанию отрицательный
      */
     public function __construct(
         private readonly CacheInterface $cache,
         private readonly int $defaultTtl = 0,
         ?callable $clock = null,
     ) {
+        if ($defaultTtl < 0) {
+            throw new InvalidArgumentException('Срок жизни ответа по умолчанию не может быть отрицательным.');
+        }
+
         $this->clock = $clock ?? time(...);
     }
 
@@ -57,7 +64,7 @@ final class CacheMiddleware implements MiddlewareInterface
         $method = $request->method();
 
         if ($method !== 'GET' && $method !== 'HEAD') {
-            $this->cache->delete($key);
+            $this->cache->deleteMultiple([$key . '.GET', $key . '.HEAD']);
 
             return $next($request);
         }
@@ -83,7 +90,7 @@ final class CacheMiddleware implements MiddlewareInterface
         $entry = $this->lookup($key, $request);
         $now = ($this->clock)();
 
-        if ($entry !== null && $entry['expires'] > $now && !$this->hasDirective($request->headers(), 'no-cache')) {
+        if ($entry !== null && $this->fresh($entry, $request, $now)) {
             return $this->restore($entry);
         }
 
@@ -99,6 +106,32 @@ final class CacheMiddleware implements MiddlewareInterface
         $this->store($key, $request, $response, $now);
 
         return $response;
+    }
+
+    /**
+     * Можно ли отдать запись без обращения к серверу.
+     *
+     * `no-cache` запроса или сохранённого ответа требует перепроверки даже
+     * у записи с неистёкшим сроком.
+     *
+     * @param array{
+     *     status: int,
+     *     reason: string,
+     *     headers: array<string, list<string>>,
+     *     body: string,
+     *     expires: int,
+     *     vary: array<string, string>
+     * } $entry запись
+     * @param Request $request запрос
+     * @param int $now текущее время (Unix)
+     *
+     * @return bool `true`, если запись свежая
+     */
+    private function fresh(array $entry, Request $request, int $now): bool
+    {
+        return $entry['expires'] > $now
+            && !$this->hasDirective($request->headers(), 'no-cache')
+            && !$this->hasDirective(new Headers($entry['headers']), 'no-cache');
     }
 
     /**
@@ -199,7 +232,7 @@ final class CacheMiddleware implements MiddlewareInterface
             return;
         }
 
-        $lifetime = $this->hasDirective($headers, 'no-cache') ? 0 : $this->lifetime($headers, $now);
+        $lifetime = $this->lifetime($headers, $now);
         $validated = $headers->has('ETag') || $headers->has('Last-Modified');
 
         if ($lifetime <= 0 && !$validated) {
@@ -235,9 +268,7 @@ final class CacheMiddleware implements MiddlewareInterface
                 return null;
             }
 
-            if ($name !== '') {
-                $values[$name] = $request->headers()->line($name);
-            }
+            $values[$name] = $request->headers()->line($name);
         }
 
         return $values;

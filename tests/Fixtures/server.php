@@ -73,6 +73,24 @@ if ($path === '/status') {
     return;
 }
 
+if ($path === '/sized') {
+    header('Content-Type: text/plain');
+    header('Content-Length: 5');
+    echo 'hello';
+
+    return;
+}
+
+if ($path === '/slow') {
+    header('Content-Type: text/plain');
+    echo 'a';
+    flush();
+    sleep(2);
+    echo 'b';
+
+    return;
+}
+
 if ($path === '/set-cookie') {
     header('Set-Cookie: sid=integration; Path=/');
     echo 'cookie-set';

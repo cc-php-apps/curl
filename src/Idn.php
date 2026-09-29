@@ -25,6 +25,8 @@ final class Idn
 
     private const DAMP = 700;
 
+    private const INITIAL_BIAS = 72;
+
     /**
      * Преобразовать хост в ASCII-совместимую форму.
      *
@@ -84,7 +86,7 @@ final class Idn
         $output = '';
         $next = 0x80;
         $delta = 0;
-        $bias = 72;
+        $bias = self::INITIAL_BIAS;
         $handled = $basicCount;
         $total = \count($codePoints);
 

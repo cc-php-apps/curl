@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7aa105b8cb5703acce552fa6f7ea8454",
+    "content-hash": "bd76bb3cc2840c7cc3f6db130f536207",
     "packages": [
         {
             "name": "cloud-castle/parser-json",

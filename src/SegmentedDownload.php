@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CloudCastle\Curl;
 
+use CloudCastle\Curl\Contract\CurlExceptionInterface;
 use CloudCastle\Curl\Exception\CurlException;
 
 /**
@@ -43,12 +44,6 @@ final class SegmentedDownload
         $head = $this->client->request($url)->head()->throwIfError();
         $length = (int) $head->header('Content-Length');
 
-        if (strtolower($head->header('Accept-Ranges')) !== 'bytes' || $length < $this->segments) {
-            $this->client->request($url)->withSink($destination)->get()->throwIfError();
-
-            return (int) filesize($destination);
-        }
-
         $output = @fopen($destination, 'wb');
 
         if ($output === false) {
@@ -56,12 +51,41 @@ final class SegmentedDownload
         }
 
         try {
+            if (strtolower($head->header('Accept-Ranges')) !== 'bytes' || $length < $this->segments) {
+                return $this->whole($url, $output);
+            }
+
             $this->fetch($url, $output, $length);
         } finally {
             fclose($output);
         }
 
         return $length;
+    }
+
+    /**
+     * Загрузить файл одним запросом (сервер не поддерживает диапазоны или файл мал).
+     *
+     * @param string $url адрес файла
+     * @param resource $output открытый файл назначения
+     *
+     * @return int число записанных байт
+     *
+     * @throws CurlExceptionInterface при ошибке загрузки
+     */
+    private function whole(string $url, mixed $output): int
+    {
+        $written = 0;
+
+        $this->client->request($url)
+            ->withSink(static function (string $chunk) use ($output, &$written): void {
+                fwrite($output, $chunk);
+                $written += \strlen($chunk);
+            })
+            ->get()
+            ->throwIfError();
+
+        return $written;
     }
 
     /**
@@ -88,7 +112,10 @@ final class SegmentedDownload
 
         foreach ($pool->send() as $result) {
             if ($result->response()?->status() !== 206) {
-                throw new CurlException(sprintf('Не удалось загрузить часть файла "%s".', $url), 0, $result->error());
+                throw new CurlException(
+                    sprintf('Не удалось загрузить часть файла "%s".', $url),
+                    previous: $result->error(),
+                );
             }
         }
     }

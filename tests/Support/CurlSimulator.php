@@ -85,6 +85,26 @@ final class CurlSimulator
     private static array $lastOptions = [];
 
     /**
+     * @var list<array<int, mixed>> опции всех перехваченных дескрипторов по порядку
+     */
+    private static array $optionsHistory = [];
+
+    /**
+     * @var bool записывать ли опции всех дескрипторов
+     */
+    private static bool $recordHistory = false;
+
+    /**
+     * @var bool обрабатывать мульти-обмены в обратном порядке добавления
+     */
+    private static bool $reverseMulti = false;
+
+    /**
+     * @var int размер фрагмента, которыми передаётся тело (`0` — целиком)
+     */
+    private static int $chunkSize = 0;
+
+    /**
      * Результат по дескриптору (ключ — объект дескриптора, см. {@see \WeakMap}).
      *
      * @var \WeakMap<\CurlHandle, array{errno: int, error: string, info: array<string, mixed>}>
@@ -127,6 +147,10 @@ final class CurlSimulator
         $options = new \WeakMap();
         self::$optionsByHandle = $options;
         self::$lastOptions = [];
+        self::$optionsHistory = [];
+        self::$recordHistory = false;
+        self::$reverseMulti = false;
+        self::$chunkSize = 0;
         /** @var \WeakMap<\CurlHandle, array{errno: int, error: string, info: array<string, mixed>}> $results */
         $results = new \WeakMap();
         self::$resultByHandle = $results;
@@ -301,6 +325,46 @@ final class CurlSimulator
     {
         self::$optionsByHandle[$handle] = $options;
         self::$lastOptions = $options;
+
+        if (self::$recordHistory) {
+            self::$optionsHistory[] = $options;
+        }
+    }
+
+    /**
+     * Завершать мульти-обмены в порядке, обратном добавлению (сценарии берутся по очереди).
+     */
+    public static function completeInReverse(): void
+    {
+        self::$reverseMulti = true;
+    }
+
+    /**
+     * Начать запись опций всех дескрипторов (см. {@see optionsHistory()}).
+     */
+    public static function recordHistory(): void
+    {
+        self::$recordHistory = true;
+    }
+
+    /**
+     * Опции всех перехваченных дескрипторов в порядке настройки.
+     *
+     * @return list<array<int, mixed>> опции cURL
+     */
+    public static function optionsHistory(): array
+    {
+        return self::$optionsHistory;
+    }
+
+    /**
+     * Передавать тело в колбэк записи фрагментами указанного размера.
+     *
+     * @param positive-int $size размер фрагмента, байт
+     */
+    public static function splitBody(int $size): void
+    {
+        self::$chunkSize = $size;
     }
 
     /**
@@ -350,7 +414,7 @@ final class CurlSimulator
         $script = self::nextScript();
         self::play($handle, $script);
 
-        return $script['errno'] === 0;
+        return self::resultFor($handle)['errno'] === 0;
     }
 
     /**
@@ -433,10 +497,12 @@ final class CurlSimulator
             );
         }
 
-        foreach (self::$multiPending as $handle) {
+        $pending = self::$reverseMulti ? array_reverse(self::$multiPending) : self::$multiPending;
+
+        foreach ($pending as $handle) {
             $script = self::nextScript();
             self::play($handle, $script);
-            self::$multiCompleted[] = ['msg' => 1, 'result' => $script['errno'], 'handle' => $handle];
+            self::$multiCompleted[] = ['msg' => 1, 'result' => self::resultFor($handle)['errno'], 'handle' => $handle];
         }
 
         self::$multiPending = [];
@@ -619,14 +685,17 @@ final class CurlSimulator
     {
         $options = self::$optionsByHandle[$handle] ?? null;
         $options ??= [];
+        $errno = $script['errno'];
+        $error = $script['error'];
 
-        if ($script['errno'] === 0) {
-            self::feed($handle, $options, $script);
+        if ($errno === 0 && !self::feed($handle, $options, $script)) {
+            $errno = CURLE_WRITE_ERROR;
+            $error = 'Failure writing output to destination';
         }
 
         self::$resultByHandle[$handle] = [
-            'errno' => $script['errno'],
-            'error' => $script['error'],
+            'errno' => $errno,
+            'error' => $error,
             'info' => $script['info'],
         ];
     }
@@ -643,14 +712,18 @@ final class CurlSimulator
      *     errno: int,
      *     error: string
      * } $script сценарий
+     *
+     * @return bool `false`, если колбэк прервал передачу (вернул не длину данных)
      */
-    private static function feed(\CurlHandle $handle, array $options, array $script): void
+    private static function feed(\CurlHandle $handle, array $options, array $script): bool
     {
         $header = self::asCallable($options[CURLOPT_HEADERFUNCTION] ?? null);
 
         if ($header !== null) {
             foreach ($script['headerLines'] as $line) {
-                $header($handle, $line);
+                if ($header($handle, $line) !== strlen($line)) {
+                    return false;
+                }
             }
         }
 
@@ -662,9 +735,19 @@ final class CurlSimulator
 
         $write = self::asCallable($options[CURLOPT_WRITEFUNCTION] ?? null);
 
-        if ($write !== null && $script['body'] !== '') {
-            $write($handle, $script['body']);
+        if ($write === null || $script['body'] === '') {
+            return true;
         }
+
+        $chunks = self::$chunkSize > 0 ? str_split($script['body'], self::$chunkSize) : [$script['body']];
+
+        foreach ($chunks as $chunk) {
+            if ($write($handle, $chunk) !== strlen($chunk)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

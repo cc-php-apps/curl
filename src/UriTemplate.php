@@ -45,11 +45,11 @@ final class UriTemplate
      */
     public static function expand(string $template, array $variables): string
     {
-        return (string) preg_replace_callback(
+        return preg_replace_callback(
             '/\{([^{}]+)\}/',
             static fn (array $match): string => self::expression($match[1], $variables),
             $template,
-        );
+        ) ?? '';
     }
 
     /**
@@ -192,10 +192,10 @@ final class UriTemplate
             return $encoded;
         }
 
-        return (string) preg_replace_callback(
+        return preg_replace_callback(
             '/%(?:3A|2F|3F|23|5B|5D|40|21|24|26|27|28|29|2A|2B|2C|3B|3D)|%25(?=[0-9A-Fa-f]{2})/',
             static fn (array $match): string => rawurldecode($match[0]),
             $encoded,
-        );
+        ) ?? '';
     }
 }

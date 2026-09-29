@@ -147,7 +147,9 @@ final class HarExporter
 
         foreach (explode('&', $query) as $pair) {
             if ($pair !== '') {
-                [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
+                $separator = strpos($pair, '=');
+                $name = $separator === false ? $pair : substr($pair, 0, $separator);
+                $value = $separator === false ? '' : substr($pair, $separator + 1);
                 $result[] = [
                     'name' => rawurldecode($name),
                     'value' => $this->redactor->redactString(rawurldecode($value)),

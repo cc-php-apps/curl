@@ -87,13 +87,12 @@ final class StreamHandler implements HandlerInterface
      */
     private function open(Request $request, string $url, array $options): mixed
     {
-        error_clear_last();
-        $stream = @fopen($url, 'rb', false, stream_context_create($options));
+        $stream = @fopen($url, 'rb', context: stream_context_create($options));
 
         if ($stream === false) {
             $error = error_get_last()['message'] ?? 'соединение не установлено';
 
-            throw $this->networkError($request, $error);
+            throw $this->networkError($request, $this->redactor->redactString($error));
         }
 
         return $stream;
@@ -115,7 +114,7 @@ final class StreamHandler implements HandlerInterface
         $lines = $meta['wrapper_data'] ?? [];
 
         foreach ($lines as $line) {
-            $accumulator->pushHeader($line . "\r\n");
+            $accumulator->pushHeader($line);
         }
 
         if ($accumulator->pushHeader("\r\n") === 0) {
@@ -127,9 +126,9 @@ final class StreamHandler implements HandlerInterface
         $progress = $request->progress();
 
         while (!feof($stream)) {
-            $chunk = (string) fread($stream, self::CHUNK);
+            $chunk = fread($stream, self::CHUNK);
 
-            if (stream_get_meta_data($stream)['timed_out']) {
+            if ($chunk === false) {
                 throw TimeoutException::forRequest(
                     $request->method(),
                     $this->redactor->redactUrl((string) $request->uri()),
@@ -215,7 +214,7 @@ final class StreamHandler implements HandlerInterface
      * Сетевая ошибка с очищенным от секретов адресом.
      *
      * @param Request $request запрос
-     * @param string $error текст ошибки PHP
+     * @param string $error текст ошибки PHP без секретов
      *
      * @return NetworkException исключение
      */
@@ -224,7 +223,7 @@ final class StreamHandler implements HandlerInterface
         return NetworkException::fromCurl(
             $request->method(),
             $this->redactor->redactUrl((string) $request->uri()),
-            $this->redactor->redactString($error),
+            $error,
             CURLE_COULDNT_CONNECT,
         );
     }

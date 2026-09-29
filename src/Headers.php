@@ -37,7 +37,7 @@ final class Headers
      * Записать заголовок «на месте» при построении (используется только в конструкторе).
      *
      * @param string $name имя заголовка
-     * @param string|list<string> $value значение или список значений
+     * @param string|array<array-key, string> $value значение или список значений
      */
     private function set(string $name, string|array $value): void
     {
@@ -98,7 +98,7 @@ final class Headers
      * Копия с добавленным значением (существующие значения сохраняются).
      *
      * @param string $name имя заголовка
-     * @param string|list<string> $value значение или список значений
+     * @param string|array<array-key, string> $value значение или список значений
      *
      * @return self новый экземпляр
      */
@@ -116,7 +116,7 @@ final class Headers
      * Копия с заменой значения заголовка.
      *
      * @param string $name имя заголовка
-     * @param string|list<string> $value значение или список значений
+     * @param string|array<array-key, string> $value значение или список значений
      *
      * @return self новый экземпляр
      */
@@ -190,7 +190,7 @@ final class Headers
     /**
      * Привести значение к списку строк без переводов строк (защита от инъекции заголовков).
      *
-     * @param string|list<string> $value значение или список значений
+     * @param string|array<array-key, string> $value значение или список значений
      *
      * @return list<string> очищенные значения
      */

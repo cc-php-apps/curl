@@ -40,7 +40,7 @@ final class NetscapeCookieFormat
                 $data['hostOnly'] ? 'FALSE' : 'TRUE',
                 $data['path'],
                 $data['secure'] ? 'TRUE' : 'FALSE',
-                (string) ($data['expires'] ?? 0),
+                $data['expires'] ?? 0,
                 $data['name'],
                 $data['value'],
             ]);

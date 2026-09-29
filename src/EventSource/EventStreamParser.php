@@ -111,7 +111,9 @@ final class EventStreamParser
             return $this->dispatch();
         }
 
-        [$field, $value] = array_pad(explode(':', $line, 2), 2, '');
+        $colon = strpos($line, ':');
+        $field = $colon === false ? $line : substr($line, 0, $colon);
+        $value = $colon === false ? '' : substr($line, $colon + 1);
 
         if (str_starts_with($value, ' ')) {
             $value = substr($value, 1);
