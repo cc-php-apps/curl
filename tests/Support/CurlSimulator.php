@@ -136,6 +136,11 @@ final class CurlSimulator
      */
     private static array $pushDecisions = [];
 
+    /** @var list<float> тайм-ауты вызовов `curl_multi_select` */
+    private static array $selectTimeouts = [];
+
+    private static int $multiClosed = 0;
+
     /**
      * Сбросить всё состояние симулятора (вызывается в setUp/tearDown).
      */
@@ -174,6 +179,8 @@ final class CurlSimulator
         self::$multiOptions = [];
         self::$pushes = [];
         self::$pushDecisions = [];
+        self::$selectTimeouts = [];
+        self::$multiClosed = 0;
     }
 
     /**
@@ -609,8 +616,10 @@ final class CurlSimulator
      * так снятие `curl_multi_select` или `curl_multi_exec` приводит к зависанию и
      * ловится тайм-аутом мутационного теста.
      */
-    public static function multiSelect(): void
+    public static function multiSelect(float $timeout = 1.0): void
     {
+        self::$selectTimeouts[] = $timeout;
+
         if (++self::$selectCalls > 1000) {
             throw new \RuntimeException(
                 'Страж симулятора: слишком много итераций мульти-цикла ' .
@@ -636,6 +645,34 @@ final class CurlSimulator
         /** @var array{msg: int, result: int, handle: \CurlHandle} $message */
         $message = ['msg' => 1, 'result' => $result, 'handle' => $handle];
         self::$multiCompleted[] = $message;
+    }
+
+    /**
+     * Тайм-ауты всех вызовов `curl_multi_select`.
+     *
+     * @return list<float> тайм-ауты в секундах
+     */
+    public static function selectTimeouts(): array
+    {
+        return self::$selectTimeouts;
+    }
+
+    /**
+     * Записать закрытие мульти-дескриптора (из `curl_multi_close`).
+     */
+    public static function recordMultiClose(): void
+    {
+        ++self::$multiClosed;
+    }
+
+    /**
+     * Число закрытий мульти-дескрипторов.
+     *
+     * @return int количество вызовов `curl_multi_close`
+     */
+    public static function multiClosed(): int
+    {
+        return self::$multiClosed;
     }
 
     /**
@@ -821,8 +858,16 @@ final class CurlSimulator
 
         $progress = self::asCallable($options[CURLOPT_PROGRESSFUNCTION] ?? null);
 
-        if ($progress !== null) {
-            $progress($handle, strlen($script['body']), strlen($script['body']), 0, 0);
+        if ($progress !== null && $progress($handle, strlen($script['body']), strlen($script['body']), 0, 0) !== 0) {
+            return false;
+        }
+
+        $file = self::asStream($options[CURLOPT_FILE] ?? null);
+
+        if ($file !== null) {
+            fwrite($file, $script['body']);
+
+            return true;
         }
 
         $write = self::asCallable($options[CURLOPT_WRITEFUNCTION] ?? null);
@@ -852,6 +897,18 @@ final class CurlSimulator
     public static function toInt(mixed $value): int
     {
         return is_int($value) ? $value : 0;
+    }
+
+    /**
+     * Привести значение к открытому потоку или `null`.
+     *
+     * @param mixed $value значение опции cURL
+     *
+     * @return resource|null поток или `null`
+     */
+    private static function asStream(mixed $value): mixed
+    {
+        return \is_resource($value) ? $value : null;
     }
 
     /**

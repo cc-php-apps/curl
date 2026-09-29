@@ -220,7 +220,7 @@ namespace CloudCastle\Curl {
     function curl_multi_select(\CurlMultiHandle $multiHandle, float $timeout = 1.0): int
     {
         if (CurlSimulator::isActive()) {
-            CurlSimulator::multiSelect();
+            CurlSimulator::multiSelect($timeout);
 
             return 0;
         }
@@ -259,7 +259,11 @@ namespace CloudCastle\Curl {
     {
         if (!CurlSimulator::isActive()) {
             \curl_multi_close($multiHandle);
+
+            return;
         }
+
+        CurlSimulator::recordMultiClose();
     }
 
     function curl_share_init(): \CurlShareHandle

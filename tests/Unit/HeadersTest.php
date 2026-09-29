@@ -170,4 +170,12 @@ final class HeadersTest extends TestCase
 
         self::assertSame(['ab'], $headers->get('X-A'));
     }
+
+    public function testFromGroupsKeepsNamesOfAnyShapeAndNormalizesValues(): void
+    {
+        $headers = Headers::fromGroups([['X-A', [" 1\r\n", '2']], ['42', 'v']]);
+
+        self::assertSame(['X-A' => ['1', '2'], '42' => ['v']], $headers->all());
+        self::assertSame(['v'], $headers->get('42'));
+    }
 }

@@ -36,7 +36,7 @@ _Ambiente: PHP 8.1.34, libcurl 8.5.0, migliore di più esecuzioni._
 | Transfer progress | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | pari: 5 |
 | Response size limit | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | pari: 2 |
 | HTTP/2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | pari: 6 |
-| HTTP/2 server push | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | pari: 2 |
+| HTTP/2 server push | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | pari: 3 |
 | HTTP/3 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | **CloudCastle** |
 | HTTP proxy | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | pari: 6 |
 | SOCKS proxy | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | pari: 4 |
@@ -75,7 +75,17 @@ _Ambiente: PHP 8.1.34, libcurl 8.5.0, migliore di più esecuzioni._
 | DNS pinning (resolve) | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | pari: 2 |
 | IPv4/IPv6 selection | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | pari: 2 |
 | Network interface binding | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | pari: 2 |
-| **Totale** | **65/65** | 36/65 | 47/65 | 17/65 | 5/65 | 28/65 | 18/65 | 29/65 | 🏆 **CloudCastle** |
+| Header inspection before the body | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | pari: 3 |
+| Early transfer abort | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | pari: 3 |
+| Minimum TLS version | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | pari: 3 |
+| Server certificate chain | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | pari: 2 |
+| Verbose exchange log | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ | pari: 3 |
+| Idle (read) timeout | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | pari: 3 |
+| Expect: 100-continue control | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | pari: 2 |
+| Transfer speed limit | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | **CloudCastle** |
+| Delay before sending | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | pari: 2 |
+| Non-blocking tick for event loops | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | pari: 3 |
+| **Totale** | **75/75** | 44/75 | 53/75 | 18/75 | 5/75 | 29/75 | 18/75 | 35/75 | 🏆 **CloudCastle** |
 
 ## 2. Sicurezza
 
@@ -112,16 +122,16 @@ _Ambiente: PHP 8.1.34, libcurl 8.5.0, migliore di più esecuzioni._
 
 | Scenario | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Vincitore |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Sequential GET, 300 requests (best of 5), ms | **260.4** | 557.7 | 299.4 | 354.7 | 344.3 | 323.7 | 302.6 | 122.5 | 🏆 **CloudCastle** |
-| POST JSON, 300 requests (best of 5), ms | **268.8** | 692.2 | 305 | 367 | 357.5 | 388.5 | 311.7 | 131.8 | 🏆 **CloudCastle** |
-| 24 concurrent requests with 100 ms server delay, ms | **110.7** | 128.3 | 409.7 | 115.8 | 112.3 | 121.5 | 112.4 | 103.5 | 🏆 **CloudCastle** |
-| Downloading a 16 MB file to disk, ms | **37** | 42.3 | 79.4 | 60.1 | 58.8 | 37.2 | 249.4 | 36.4 | 🏆 **CloudCastle** |
+| Sequential GET, 300 requests (best of 5), ms | 142 | 168.7 | 152.7 | 142.6 | 139.7 | **133.4** | 154.7 | 104 | 🏆 **php-curl-class** |
+| POST JSON, 300 requests (best of 5), ms | **137.4** | 193.7 | 163.5 | 140.3 | 145.7 | 153.7 | 158.7 | 108.9 | 🏆 **CloudCastle** |
+| Concurrent batch of 24 requests, 100 ms server delay, ms | **101.9** | 103.6 | 404 | 103.9 | 102 | 104.4 | 104.2 | 103.6 | 🏆 **CloudCastle** |
+| Downloading a 16 MB file to disk, ms | **30.8** | 36.2 | 62.7 | 59.9 | 41 | 36 | 87.5 | 34.3 | 🏆 **CloudCastle** |
 
 ## 4. Memoria e perdite
 
 | Scenario | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Vincitore |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Peak memory while downloading 16 MB (isolated process), KB | **364** | 743 | 2 782 | 16 992 | 2 655 | 456 | 937 | 447 | 🏆 **CloudCastle** |
+| Peak memory while downloading 16 MB (isolated process), KB | 346 | 1 005 | 2 616 | 16 797 | 2 457 | **333** | 628 | 526 | 🏆 **php-curl-class** |
 | Memory growth over 600 requests after warm-up (leaks), KB | **0** | **0** | **0** | **0** | **0** | **0** | **0** | 0 | pari: 7 |
 
 ## 5. Qualità del codice
@@ -129,7 +139,7 @@ _Ambiente: PHP 8.1.34, libcurl 8.5.0, migliore di più esecuzioni._
 | Metrica | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | 🏆 Vincitore |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
 | Files with declare(strict_types=1), % (più è meglio) | **100** | 0 | 0 | 97.1 | **100** | **100** | 0 | pari: 3 |
-| Final classes, % (più è meglio) | **95.9** | 38.5 | 58.3 | 6.7 | 0 | 0 | 75 | 🏆 **CloudCastle** |
+| Final classes, % (più è meglio) | **96** | 38.5 | 58.3 | 6.7 | 0 | 0 | 75 | 🏆 **CloudCastle** |
 | Methods with a return type, % (più è meglio) | **98.4** | 84.2 | 82.8 | 79.1 | 70.4 | 1.6 | 0 | 🏆 **CloudCastle** |
 | Third-party runtime dependencies (meno è meglio) | **0** | 4 | 4 | 2 | 4 | **0** | **0** | pari: 3 |
 | Minimum PHP version | 8.1 | 7.2 | 8.1 | 7.1 | 8.1 | 8.0 | 5.6 | — |

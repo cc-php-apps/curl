@@ -121,4 +121,36 @@ final class HeaderParserTest extends TestCase
         self::assertTrue($head['headers']->has('X-Spaced'));
         self::assertSame('value', $head['headers']->first('X-Spaced'));
     }
+
+    public function testRepeatedHeadersGroupCaseInsensitivelyUnderFirstName(): void
+    {
+        $head = HeaderParser::parse([
+            "HTTP/1.1 200 OK\r\n",
+            "Set-Cookie: a=1\r\n",
+            "set-cookie: b=2\r\n",
+            "Set-Cookie: c=3\r\n",
+            "\r\n",
+        ]);
+
+        self::assertSame(['Set-Cookie' => ['a=1', 'b=2', 'c=3']], $head['headers']->all());
+    }
+
+    public function testNumericHeaderNameIsKept(): void
+    {
+        $head = HeaderParser::parse(["HTTP/1.1 200 OK\r\n", "123: x\r\n", "\r\n"]);
+
+        self::assertSame(['x'], $head['headers']->get('123'));
+    }
+
+    public function testStatusMustFollowProtocolAtLineStart(): void
+    {
+        $head = HeaderParser::parse([
+            "HTTP/1.1 204 No Content\r\n",
+            "HTTP/x HTTP/1.1 500 Broken\r\n",
+            "\r\n",
+        ]);
+
+        self::assertSame(204, $head['status']);
+        self::assertSame('No Content', $head['reason']);
+    }
 }

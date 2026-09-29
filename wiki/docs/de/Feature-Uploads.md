@@ -161,7 +161,8 @@ _Auszug aus der vollständigen [Vergleichstabelle](Comparison.md), automatisch e
 | Streaming file upload | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | Gleichstand: 4 |
 | multipart/form-data | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ | Gleichstand: 5 |
 | Transfer progress | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | Gleichstand: 5 |
-| **Gesamt** | **3/3** | **3/3** | **3/3** | 1/3 | 0/3 | **3/3** | 1/3 | 3/3 | Gleichstand: 4 |
+| Expect: 100-continue control | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | Gleichstand: 2 |
+| **Gesamt** | **4/4** | **4/4** | 3/4 | 1/4 | 0/4 | 3/4 | 1/4 | 4/4 | Gleichstand: 2 |
 
 <!-- FEATURE-COMPARISON:END -->
 

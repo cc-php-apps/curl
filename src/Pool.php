@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace CloudCastle\Curl;
 
 use CloudCastle\Curl\Handler\CurlConfigurator;
-use CloudCastle\Curl\Handler\HeaderParser;
+use CloudCastle\Curl\Handler\ExchangeOutcome;
 use CloudCastle\Curl\Handler\PushAcceptor;
 use CloudCastle\Curl\Handler\ResponseAccumulator;
 use CloudCastle\Curl\Security\Redactor;
 use CloudCastle\Curl\Security\SsrfGuard;
+use LogicException;
 
 /**
  * Параллельное выполнение независимых запросов на базе `curl_multi`.
@@ -52,17 +53,26 @@ final class Pool
     private ?PushAcceptor $push = null;
 
     /**
+     * @var array{0: \CurlMultiHandle, 1: list<array{0: array-key, 1: Request}>, 2: int}|null
+     *      неблокирующий прогон: мульти-дескриптор, очередь и её указатель (`null` — не идёт)
+     */
+    private ?array $ticking = null;
+
+    private readonly ExchangeOutcome $outcome;
+
+    /**
      * @param int $concurrency максимум одновременных запросов
      * @param CurlConfigurator $configurator сборщик опций cURL
      * @param SsrfGuard $guard защита от SSRF
-     * @param Redactor $redactor редактор секретов для сообщений об ошибках
+     * @param Redactor|null $redactor редактор секретов для сообщений об ошибках (`null` — стандартный)
      */
     public function __construct(
         private readonly int $concurrency = 10,
         private readonly CurlConfigurator $configurator = new CurlConfigurator(),
         private readonly SsrfGuard $guard = new SsrfGuard(),
-        private readonly Redactor $redactor = new Redactor(),
+        ?Redactor $redactor = null,
     ) {
+        $this->outcome = new ExchangeOutcome($redactor);
     }
 
     /**
@@ -150,6 +160,96 @@ final class Pool
      */
     public function stream(): \Generator
     {
+        if ($this->ticking !== null) {
+            throw new LogicException('Пул выполняет неблокирующий прогон: дождитесь isIdle().');
+        }
+
+        $pending = $this->queue();
+
+        if ($pending !== []) {
+            yield from $this->run($pending);
+        }
+    }
+
+    /**
+     * Выполнить один неблокирующий шаг обмена и вернуть готовые результаты.
+     *
+     * Для встраивания в event loop (ReactPHP, Amp/Revolt, таймеры Swoole):
+     * вызывайте периодически, пока {@see Pool::isIdle()} не вернёт `true`.
+     * Шаг не ждёт сеть — передаёт данные, которые уже готовы, и сразу
+     * возвращает управление циклу. Запросы, добавленные во время прогона,
+     * выполняются следующим прогоном.
+     *
+     * @return array<array-key, PoolResult> результаты, завершившиеся на этом шаге
+     *
+     * @SuppressWarnings("PHPMD.UnusedLocalVariable")
+     */
+    public function tick(): array
+    {
+        $this->ticking ??= $this->startTicking();
+
+        if ($this->ticking === null) {
+            return [];
+        }
+
+        [$multi, $pending, $index] = $this->ticking;
+        curl_multi_exec($multi, $running);
+        curl_multi_select($multi, 0.0);
+
+        while (($info = curl_multi_info_read($multi)) !== false) {
+            $this->complete($multi, $info);
+            $index = $this->fill($multi, $pending, $index);
+        }
+
+        $this->ticking = [$multi, $pending, $index];
+        $results = $this->results;
+        $this->results = [];
+
+        if ($this->entries === []) {
+            $this->abandon($multi);
+            $this->ticking = null;
+        }
+
+        return $results;
+    }
+
+    /**
+     * Нет ли ни очереди, ни незавершённого неблокирующего прогона.
+     *
+     * @return bool `true`, если пул простаивает
+     */
+    public function isIdle(): bool
+    {
+        return $this->ticking === null && $this->requests === [];
+    }
+
+    /**
+     * Начать неблокирующий прогон очереди.
+     *
+     * @return array{0: \CurlMultiHandle, 1: list<array{0: array-key, 1: Request}>, 2: int}|null
+     *         состояние прогона или `null`, если очередь пуста
+     */
+    private function startTicking(): ?array
+    {
+        $pending = $this->queue();
+
+        if ($pending === []) {
+            return null;
+        }
+
+        $multi = curl_multi_init();
+        $this->push?->enable($multi, $this->pushed(...));
+
+        return [$multi, $pending, $this->fill($multi, $pending, 0)];
+    }
+
+    /**
+     * Забрать очередь запросов.
+     *
+     * @return list<array{0: array-key, 1: Request}> пары «ключ + запрос»
+     */
+    private function queue(): array
+    {
         $pending = [];
 
         foreach ($this->requests as $key => $request) {
@@ -158,9 +258,7 @@ final class Pool
 
         $this->requests = [];
 
-        if ($pending !== []) {
-            yield from $this->run($pending);
-        }
+        return $pending;
     }
 
     /**
@@ -341,28 +439,18 @@ final class Pool
         [$key, $accumulator, $upload, $request] = $this->entries[$handleId];
         unset($this->entries[$handleId]);
 
-        $errno = curl_errno($handle);
-        $error = curl_error($handle);
-        $curlInfo = $this->asInfo(curl_getinfo($handle));
+        $accumulator->close();
+        $this->results[$key] = $this->outcome->resolve(
+            $request,
+            $accumulator,
+            curl_errno($handle),
+            curl_error($handle),
+            curl_getinfo($handle),
+        );
 
         curl_multi_remove_handle($multi, $handle);
         unset($handle);
-        $accumulator->close();
         $this->closeUpload($upload);
-
-        $this->results[$key] = $this->result($request, $accumulator, $errno, $error, $curlInfo);
-    }
-
-    /**
-     * Привести результат `curl_getinfo` к массиву.
-     *
-     * @param mixed $info результат `curl_getinfo`
-     *
-     * @return array<array-key, mixed> сведения о запросе
-     */
-    private function asInfo(mixed $info): array
-    {
-        return is_array($info) ? $info : [];
     }
 
     /**
@@ -375,57 +463,6 @@ final class Pool
     private function asHandle(mixed $value): ?\CurlHandle
     {
         return $value instanceof \CurlHandle ? $value : null;
-    }
-
-    /**
-     * Построить результат обмена.
-     *
-     * @param Request $request запрос
-     * @param ResponseAccumulator $accumulator накопитель ответа
-     * @param int $errno код ошибки cURL
-     * @param string $error текст ошибки cURL
-     * @param array<array-key, mixed> $info сведения `curl_getinfo`
-     *
-     * @return PoolResult результат запроса
-     */
-    private function result(
-        Request $request,
-        ResponseAccumulator $accumulator,
-        int $errno,
-        string $error,
-        array $info,
-    ): PoolResult {
-        if ($accumulator->overflowed()) {
-            return PoolResult::rejected(
-                Exception\ResponseSizeException::exceeded($request->options()->maxResponseSize()),
-            );
-        }
-
-        if ($errno !== 0 && !$accumulator->aborted()) {
-            $safeUrl = $this->redactor->redactUrl((string) $request->uri());
-
-            return PoolResult::rejected(Exception\NetworkException::fromCurl(
-                $request->method(),
-                $safeUrl,
-                $this->redactor->redactString($error),
-                $errno,
-            ));
-        }
-
-        $head = HeaderParser::parse($accumulator->headerLines());
-        $status = $head['status'] > 0 ? $head['status'] : $this->httpCode($info);
-        $sink = $accumulator->usesSink() && \is_string($request->sink()) ? $request->sink() : null;
-
-        return PoolResult::fulfilled(new Response(
-            $status,
-            $head['reason'],
-            $head['headers'],
-            $accumulator->body(),
-            Timing::fromCurlInfo($info),
-            isset($info['url']) && is_string($info['url']) ? $info['url'] : '',
-            $sink,
-            $info,
-        ));
     }
 
     /**
@@ -472,17 +509,5 @@ final class Pool
         if ($upload !== null) {
             fclose($upload);
         }
-    }
-
-    /**
-     * Прочитать код состояния из сведений cURL.
-     *
-     * @param array<array-key, mixed> $info сведения `curl_getinfo`
-     *
-     * @return int код состояния или `0`
-     */
-    private function httpCode(array $info): int
-    {
-        return isset($info['http_code']) && is_numeric($info['http_code']) ? (int) $info['http_code'] : 0;
     }
 }

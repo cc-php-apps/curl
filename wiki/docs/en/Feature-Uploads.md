@@ -156,7 +156,8 @@ _Excerpt of the full [comparison table](Comparison.md), generated automatically.
 | Streaming file upload | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | tie: 4 |
 | multipart/form-data | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ | tie: 5 |
 | Transfer progress | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | tie: 5 |
-| **Total** | **3/3** | **3/3** | **3/3** | 1/3 | 0/3 | **3/3** | 1/3 | 3/3 | tie: 4 |
+| Expect: 100-continue control | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | tie: 2 |
+| **Total** | **4/4** | **4/4** | 3/4 | 1/4 | 0/4 | 3/4 | 1/4 | 4/4 | tie: 2 |
 
 <!-- FEATURE-COMPARISON:END -->
 

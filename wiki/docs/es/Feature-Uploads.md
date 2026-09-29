@@ -161,7 +161,8 @@ _Extracto de la [tabla de comparación](Comparison.md) completa, generado autom�
 | Streaming file upload | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | empate: 4 |
 | multipart/form-data | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ | empate: 5 |
 | Transfer progress | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | empate: 5 |
-| **Total** | **3/3** | **3/3** | **3/3** | 1/3 | 0/3 | **3/3** | 1/3 | 3/3 | empate: 4 |
+| Expect: 100-continue control | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | empate: 2 |
+| **Total** | **4/4** | **4/4** | 3/4 | 1/4 | 0/4 | 3/4 | 1/4 | 4/4 | empate: 2 |
 
 <!-- FEATURE-COMPARISON:END -->
 

@@ -161,7 +161,8 @@ _Extrait du [tableau de comparaison](Comparison.md) complet, généré automatiq
 | Streaming file upload | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | égalité : 4 |
 | multipart/form-data | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ | égalité : 5 |
 | Transfer progress | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | égalité : 5 |
-| **Total** | **3/3** | **3/3** | **3/3** | 1/3 | 0/3 | **3/3** | 1/3 | 3/3 | égalité : 4 |
+| Expect: 100-continue control | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | égalité : 2 |
+| **Total** | **4/4** | **4/4** | 3/4 | 1/4 | 0/4 | 3/4 | 1/4 | 4/4 | égalité : 2 |
 
 <!-- FEATURE-COMPARISON:END -->
 

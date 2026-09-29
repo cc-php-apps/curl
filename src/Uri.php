@@ -60,7 +60,7 @@ final class Uri implements \Stringable
         return new self(
             strtolower($parts['scheme'] ?? ''),
             $user === '' ? '' : $user . $pass,
-            Idn::toAscii(strtolower($parts['host'] ?? '')),
+            self::asciiHost(strtolower($parts['host'] ?? '')),
             $parts['port'] ?? null,
             $parts['path'] ?? '',
             $parts['query'] ?? '',
@@ -214,7 +214,7 @@ final class Uri implements \Stringable
             return self::parse($location);
         }
 
-        $host = isset($parts['host']) ? Idn::toAscii(strtolower($parts['host'])) : $this->host;
+        $host = isset($parts['host']) ? self::asciiHost(strtolower($parts['host'])) : $this->host;
         $userInfo = isset($parts['host']) ? '' : $this->userInfo;
         $port = isset($parts['host']) ? ($parts['port'] ?? null) : $this->port;
         $path = $this->resolvePath($parts['path'] ?? '', isset($parts['host']));
@@ -314,5 +314,17 @@ final class Uri implements \Stringable
         }
 
         return $uri;
+    }
+
+    /**
+     * Привести хост к ASCII: IDN-кодирование нужно только для не-ASCII имён.
+     *
+     * @param string $host хост в нижнем регистре
+     *
+     * @return string хост в ASCII
+     */
+    private static function asciiHost(string $host): string
+    {
+        return preg_match('/[\x80-\xFF]/', $host) === 1 ? Idn::toAscii($host) : $host;
     }
 }

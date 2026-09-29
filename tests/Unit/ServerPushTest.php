@@ -7,6 +7,7 @@ namespace CloudCastle\Curl\Tests\Unit;
 use CloudCastle\Curl\Exception\NetworkException;
 use CloudCastle\Curl\Exception\ResponseSizeException;
 use CloudCastle\Curl\Handler\CurlConfigurator;
+use CloudCastle\Curl\Handler\ExchangeOutcome;
 use CloudCastle\Curl\Handler\PushAcceptor;
 use CloudCastle\Curl\Handler\PushPromise;
 use CloudCastle\Curl\Headers;
@@ -20,6 +21,7 @@ use CloudCastle\Curl\Uri;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(Pool::class)]
+#[CoversClass(ExchangeOutcome::class)]
 #[CoversClass(PushPromise::class)]
 #[CoversClass(PushAcceptor::class)]
 #[CoversClass(CurlConfigurator::class)]

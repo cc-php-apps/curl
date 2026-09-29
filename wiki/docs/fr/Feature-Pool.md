@@ -16,8 +16,9 @@ _Extrait du [tableau de comparaison](Comparison.md) complet, généré automatiq
 | Concurrency window | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | égalité : 4 |
 | Pool results as they complete | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | égalité : 5 |
 | Promises / async API | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | égalité : 4 |
-| HTTP/2 server push | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | égalité : 2 |
-| **Total** | **5/5** | 4/5 | **5/5** | 2/5 | 2/5 | 3/5 | 1/5 | 1/5 | égalité : 2 |
+| HTTP/2 server push | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | égalité : 3 |
+| Non-blocking tick for event loops | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | égalité : 3 |
+| **Total** | **6/6** | 5/6 | **6/6** | 3/6 | 2/6 | 3/6 | 1/6 | 2/6 | égalité : 2 |
 
 <!-- FEATURE-COMPARISON:END -->
 

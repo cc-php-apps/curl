@@ -17,7 +17,9 @@ _Auszug aus der vollständigen [Vergleichstabelle](Comparison.md), automatisch e
 | SSRF protection | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | Gleichstand: 2 |
 | Secret redaction in logs and errors | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | **CloudCastle** |
 | Response size limit | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | Gleichstand: 2 |
-| **Gesamt** | **5/5** | 1/5 | 3/5 | 0/5 | 0/5 | 1/5 | 1/5 | 3/5 | 🏆 **CloudCastle** |
+| Minimum TLS version | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | Gleichstand: 3 |
+| Server certificate chain | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | Gleichstand: 2 |
+| **Gesamt** | **7/7** | 2/7 | 5/7 | 0/7 | 0/7 | 1/7 | 1/7 | 5/7 | 🏆 **CloudCastle** |
 
 <!-- FEATURE-COMPARISON:END -->
 

@@ -34,6 +34,29 @@ final class Headers
     }
 
     /**
+     * Собрать набор из групп «исходное имя → значения».
+     *
+     * В отличие от конструктора принимает имена любого вида, в том числе
+     * числовые, которые PHP превратил бы в целочисленные ключи массива.
+     *
+     * @param iterable<array{0: string, 1: string|list<string>}> $groups группы заголовков
+     *
+     * @return self набор заголовков
+     *
+     * @internal
+     */
+    public static function fromGroups(iterable $groups): self
+    {
+        $headers = new self();
+
+        foreach ($groups as [$name, $values]) {
+            $headers->set($name, $values);
+        }
+
+        return $headers;
+    }
+
+    /**
      * Записать заголовок «на месте» при построении (используется только в конструкторе).
      *
      * @param string $name имя заголовка

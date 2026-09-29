@@ -11,7 +11,10 @@ use CloudCastle\Curl\Exception\CurlException;
  *
  * Принимает данные по мере поступления (`CURLOPT_HEADERFUNCTION`,
  * `CURLOPT_WRITEFUNCTION`): заголовки собираются построчно, тело либо буферизуется
- * в памяти, либо потоково пишется в приёмник (файл или обработчик чанков).
+ * в памяти, либо потоково пишется в приёмник (файл или обработчик чанков). cURL
+ * пишет файл-приёмник сам (`CURLOPT_FILE`), без копирования фрагментов в строки
+ * PHP; объём при этом сверяется с пределом по счётчику прогресса
+ * ({@see ResponseAccumulator::exceeds()}).
  * Как только объём тела превышает предел, приём прерывается — это ограничивает
  * потребление памяти сверху ещё во время загрузки.
  *
@@ -150,6 +153,32 @@ final class ResponseAccumulator
         $this->body .= $chunk;
 
         return $length;
+    }
+
+    /**
+     * Проверить объём принятого тела по счётчику прогресса cURL.
+     *
+     * @param int $received число принятых байт тела
+     *
+     * @return bool `true`, если предел превышен (приём нужно прервать)
+     */
+    public function exceeds(int $received): bool
+    {
+        if ($received > $this->maxSize) {
+            $this->overflowed = true;
+        }
+
+        return $this->overflowed;
+    }
+
+    /**
+     * Открытый файл-приёмник для `CURLOPT_FILE`.
+     *
+     * @return resource|null поток файла или `null`, если тело пишется не в файл
+     */
+    public function fileStream(): mixed
+    {
+        return $this->sinkStream;
     }
 
     /**

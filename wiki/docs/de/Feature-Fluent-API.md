@@ -18,7 +18,8 @@ _Auszug aus der vollständigen [Vergleichstabelle](Comparison.md), automatisch e
 | IDN domains (punycode) | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | Gleichstand: 4 |
 | Exceptions on 4xx/5xx | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | Gleichstand: 4 |
 | Raw cURL options | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Gleichstand: 7 |
-| **Gesamt** | **6/6** | 4/6 | 5/6 | 1/6 | 1/6 | 1/6 | 4/6 | 1/6 | 🏆 **CloudCastle** |
+| Delay before sending | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Gleichstand: 2 |
+| **Gesamt** | **7/7** | 5/7 | 5/7 | 1/7 | 1/7 | 1/7 | 4/7 | 1/7 | 🏆 **CloudCastle** |
 
 <!-- FEATURE-COMPARISON:END -->
 

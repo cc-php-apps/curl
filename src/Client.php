@@ -69,7 +69,7 @@ final class Client
         $options ??= new RequestOptions();
 
         if (!$options->share() instanceof ShareHandle) {
-            $options = $options->with(share: new ShareHandle());
+            $options = $options->with(share: new ShareHandle(shareConnections: true));
         }
 
         return new self(new CurlHandler(), $stack, $options);

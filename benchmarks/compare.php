@@ -15,7 +15,7 @@ declare(strict_types=1);
  * @internal инструмент разработки
  */
 
-require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/bootstrap.php';
 
 use CloudCastle\Curl\Client;
 use CloudCastle\Curl\Exception\CurlException;
@@ -29,7 +29,7 @@ const DELAY_MS = 100;
 const DOWNLOAD_MB = 16;
 const LEAK_WARMUP = 50;
 const LEAK_REQUESTS = 600;
-const RUNS = 5;
+const RUNS = 7;
 
 /**
  * Единый набор операций, реализованный штатным API каждой библиотеки.
@@ -362,20 +362,14 @@ function startServer(\Closure $command): array
 }
 
 /**
- * Лучшее время из нескольких прогонов, мс.
+ * Время одного прогона, мс.
  */
-function measure(\Closure $operation): float
+function timed(\Closure $operation): float
 {
+    $start = hrtime(true);
     $operation();
-    $best = INF;
 
-    for ($run = 0; $run < RUNS; ++$run) {
-        $start = hrtime(true);
-        $operation();
-        $best = min($best, (hrtime(true) - $start) / 1e6);
-    }
-
-    return round($best, 1);
+    return (hrtime(true) - $start) / 1e6;
 }
 
 /**
@@ -392,7 +386,13 @@ function isolated(string $name, string $base, string $mode): int
         escapeshellarg($mode),
     );
 
-    return (int) trim((string) shell_exec($command));
+    $best = PHP_INT_MAX;
+
+    for ($run = 0; $run < 3; ++$run) {
+        $best = min($best, (int) trim((string) shell_exec($command)));
+    }
+
+    return $best;
 }
 
 $args = $argv;
@@ -404,8 +404,10 @@ if ($isolatedAt !== false) {
 
     if ($mode === 'download') {
         $file = tempnam(sys_get_temp_dir(), 'cmp');
-        gc_collect_cycles();
+
         if (function_exists('memory_reset_peak_usage')) {
+            $ops['download']($base . '/big?mb=1', $file);
+            gc_collect_cycles();
             memory_reset_peak_usage();
         }
 
@@ -442,6 +444,8 @@ $localhost = str_replace('127.0.0.1', 'localhost', $base);
 $factories = adapters();
 $results = [];
 $probes = [];
+$scenarios = [];
+$files = [];
 
 foreach ($factories as $name => $factory) {
     fwrite(STDERR, "→ {$name}\n");
@@ -455,32 +459,35 @@ foreach ($factories as $name => $factory) {
     $payload = ['name' => 'CloudCastle', 'items' => range(1, 20)];
     $delayed = array_fill(0, CONCURRENT, $delayBase . '/delay?ms=' . DELAY_MS);
 
-    $results['get'][$name] = measure(static function () use ($ops, $base): void {
-        for ($i = 0; $i < SEQUENTIAL; ++$i) {
-            $ops['get']($base . '/get');
-        }
-    });
-    $results['post'][$name] = measure(static function () use ($ops, $base, $payload): void {
-        for ($i = 0; $i < SEQUENTIAL; ++$i) {
-            $ops['post']($base . '/echo', $payload);
-        }
-    });
-    $results['concurrent'][$name] = measure(static function () use ($ops, $delayed): void {
-        if ($ops['concurrent']($delayed) !== CONCURRENT) {
-            throw new RuntimeException('Не все конкурентные запросы выполнены');
-        }
-    });
     $file = (string) tempnam(sys_get_temp_dir(), 'cmp');
-    $results['download'][$name] = measure(static function () use ($ops, $base, $file): void {
-        $ops['download']($base . '/big?mb=' . DOWNLOAD_MB, $file);
-    });
+    $scenarios[$name] = [
+        'get' => static function () use ($ops, $base): void {
+            for ($i = 0; $i < SEQUENTIAL; ++$i) {
+                $ops['get']($base . '/get');
+            }
+        },
+        'post' => static function () use ($ops, $base, $payload): void {
+            for ($i = 0; $i < SEQUENTIAL; ++$i) {
+                $ops['post']($base . '/echo', $payload);
+            }
+        },
+        'concurrent' => static function () use ($ops, $delayed): void {
+            if ($ops['concurrent']($delayed) !== CONCURRENT) {
+                throw new RuntimeException('Не все конкурентные запросы выполнены');
+            }
+        },
+        'download' => static function () use ($ops, $base, $file): void {
+            $ops['download']($base . '/big?mb=' . DOWNLOAD_MB, $file);
+        },
+    ];
+    $scenarios[$name]['download']();
 
     if (filesize($file) !== DOWNLOAD_MB * 1024 * 1024) {
         fwrite(STDERR, "Файл скачан не полностью: {$name}\n");
         exit(1);
     }
 
-    unlink($file);
+    $files[] = $file;
     $results['download_memory'][$name] = isolated($name, $base, 'download');
     $results['leak'][$name] = isolated($name, $base, 'leak');
 
@@ -516,6 +523,28 @@ foreach ($factories as $name => $factory) {
         }
     })();
 }
+
+foreach ($scenarios as $name => $operations) {
+    foreach ($operations as $operation) {
+        $operation();
+    }
+}
+
+for ($round = 0; $round < RUNS; ++$round) {
+    fwrite(STDERR, '⏱ раунд ' . ($round + 1) . '/' . RUNS . "\n");
+
+    foreach ($scenarios as $name => $operations) {
+        foreach ($operations as $scenario => $operation) {
+            $results[$scenario][$name] = min($results[$scenario][$name] ?? INF, timed($operation));
+        }
+    }
+}
+
+foreach (['get', 'post', 'concurrent', 'download'] as $scenario) {
+    $results[$scenario] = array_map(static fn (float $best): float => round($best, 1), $results[$scenario]);
+}
+
+array_map(unlink(...), $files);
 
 $probes['ssrf'] = array_map(static fn (): bool => false, $factories);
 
@@ -696,7 +725,7 @@ $features = [
     cap('Прогресс передачи', 'Transfer progress', ['cc', 'guzzle', 'symfony', 'curlclass', 'requests', 'native']),
     cap('Лимит размера ответа', 'Response size limit', ['cc', 'requests', 'native']),
     cap('HTTP/2', 'HTTP/2', ['cc', 'guzzle', 'symfony', 'buzz', 'phphttp', 'curlclass', 'native']),
-    cap('HTTP/2 server push', 'HTTP/2 server push', ['cc', 'symfony']),
+    cap('HTTP/2 server push', 'HTTP/2 server push', ['cc', 'symfony', 'buzz']),
     cap('HTTP/3', 'HTTP/3', ['cc', 'native']),
     cap('HTTP-прокси', 'HTTP proxy', ['cc', 'guzzle', 'symfony', 'buzz', 'curlclass', 'requests', 'native']),
     cap('SOCKS-прокси', 'SOCKS proxy', ['cc', 'guzzle', 'symfony', 'curlclass', 'native']),
@@ -735,6 +764,16 @@ $features = [
     cap('Фиксация DNS (resolve)', 'DNS pinning (resolve)', ['cc', 'symfony', 'native']),
     cap('Выбор IPv4/IPv6', 'IPv4/IPv6 selection', ['cc', 'guzzle', 'native']),
     cap('Привязка к сетевому интерфейсу', 'Network interface binding', ['cc', 'symfony', 'native']),
+    cap('Проверка заголовков до приёма тела', 'Header inspection before the body', ['cc', 'guzzle', 'symfony']),
+    cap('Досрочное прерывание приёма', 'Early transfer abort', ['cc', 'guzzle', 'symfony']),
+    cap('Минимальная версия TLS', 'Minimum TLS version', ['cc', 'guzzle', 'symfony', 'native']),
+    cap('Цепочка сертификатов сервера', 'Server certificate chain', ['cc', 'symfony', 'native']),
+    cap('Отладочный журнал обмена (verbose)', 'Verbose exchange log', ['cc', 'guzzle', 'curlclass', 'native']),
+    cap('Таймаут простоя соединения', 'Idle (read) timeout', ['cc', 'guzzle', 'symfony']),
+    cap('Управление Expect: 100-continue', 'Expect: 100-continue control', ['cc', 'guzzle', 'native']),
+    cap('Ограничение скорости передачи', 'Transfer speed limit', ['cc', 'native']),
+    cap('Задержка перед отправкой', 'Delay before sending', ['cc', 'guzzle']),
+    cap('Неблокирующий шаг для event loop', 'Non-blocking tick for event loops', ['cc', 'guzzle', 'symfony', 'native']),
 ];
 
 $security = [
@@ -849,8 +888,8 @@ $result = [
             $results['download'],
         ),
         'download_memory' => $measure(
-            'Пиковая память при загрузке ' . DOWNLOAD_MB . ' МБ (изолированный процесс)',
-            'Peak memory while downloading ' . DOWNLOAD_MB . ' MB (isolated process)',
+            'Пиковая память при загрузке ' . DOWNLOAD_MB . ' МБ (изолированный процесс, после прогрева)',
+            'Peak memory while downloading ' . DOWNLOAD_MB . ' MB (isolated process, after warm-up)',
             'KB',
             $results['download_memory'],
         ),

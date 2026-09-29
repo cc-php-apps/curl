@@ -19,7 +19,9 @@ _Estratto della [tabella di confronto](Comparison.md) completa, generato automat
 | Transfer progress | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | pari: 5 |
 | Response size limit | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | pari: 2 |
 | Server-Sent Events | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | pari: 2 |
-| **Totale** | **7/7** | 3/7 | 4/7 | 0/7 | 0/7 | 4/7 | 4/7 | 5/7 | 🏆 **CloudCastle** |
+| Header inspection before the body | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | pari: 3 |
+| Early transfer abort | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | pari: 3 |
+| **Totale** | **9/9** | 5/9 | 6/9 | 0/9 | 0/9 | 4/9 | 4/9 | 5/9 | 🏆 **CloudCastle** |
 
 <!-- FEATURE-COMPARISON:END -->
 

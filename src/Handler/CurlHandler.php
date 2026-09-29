@@ -42,11 +42,11 @@ final class CurlHandler implements HandlerInterface
 
     /**
      * @param CurlConfigurator $configurator сборщик опций cURL
-     * @param Redactor $redactor редактор секретов для сообщений об ошибках
+     * @param Redactor|null $redactor редактор секретов для сообщений об ошибках (`null` — стандартный)
      */
     public function __construct(
         private readonly CurlConfigurator $configurator = new CurlConfigurator(),
-        private readonly Redactor $redactor = new Redactor(),
+        private ?Redactor $redactor = null,
     ) {
     }
 
@@ -254,8 +254,9 @@ final class CurlHandler implements HandlerInterface
      */
     private function networkError(Request $request, int $errno, string $error): NetworkException
     {
-        $safeUrl = $this->redactor->redactUrl((string) $request->uri());
-        $message = $this->redactor->redactString($error);
+        $redactor = $this->redactor ??= new Redactor();
+        $safeUrl = $redactor->redactUrl((string) $request->uri());
+        $message = $redactor->redactString($error);
 
         if ($errno === CURLE_OPERATION_TIMEDOUT) {
             return TimeoutException::forRequest($request->method(), $safeUrl, $request->options()->timeout(), $errno);

@@ -17,7 +17,8 @@ _Extracto de la [tabla de comparación](Comparison.md) completa, generado autom�
 | HAR export | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | **CloudCastle** |
 | Request history | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | empate: 4 |
 | Export as a curl command | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | empate: 2 |
-| **Total** | **5/5** | 2/5 | 4/5 | 1/5 | 0/5 | 0/5 | 0/5 | 0/5 | 🏆 **CloudCastle** |
+| Verbose exchange log | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ | empate: 3 |
+| **Total** | **6/6** | 3/6 | 4/6 | 1/6 | 0/6 | 1/6 | 0/6 | 1/6 | 🏆 **CloudCastle** |
 
 <!-- FEATURE-COMPARISON:END -->
 

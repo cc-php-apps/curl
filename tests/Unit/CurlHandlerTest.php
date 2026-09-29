@@ -12,6 +12,7 @@ use CloudCastle\Curl\Handler\CurlHandler;
 use CloudCastle\Curl\Headers;
 use CloudCastle\Curl\Request;
 use CloudCastle\Curl\RequestOptions;
+use CloudCastle\Curl\Security\Redactor;
 use CloudCastle\Curl\Tests\Support\CurlSimulator;
 use CloudCastle\Curl\Tests\Support\SimulatedTestCase;
 use CloudCastle\Curl\Uri;
@@ -292,5 +293,18 @@ final class CurlHandlerTest extends SimulatedTestCase
 
         $this->expectException(NetworkException::class);
         $this->handler->handle($this->request('PUT', $body));
+    }
+
+    public function testCustomRedactorMasksSecretsInErrors(): void
+    {
+        CurlSimulator::queueError(7, 'refused by token-42');
+        $handler = new CurlHandler(redactor: (new Redactor())->withSecret('token-42'));
+
+        try {
+            $handler->handle($this->request());
+            self::fail('Ожидалось исключение.');
+        } catch (NetworkException $e) {
+            self::assertStringNotContainsString('token-42', $e->getMessage());
+        }
     }
 }

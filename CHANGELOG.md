@@ -11,6 +11,48 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-09-29
+
+### Добавлено
+
+- PSR-18: `Psr18\Psr18Client` (с автопоиском фабрик PSR-17) и исключения
+  `Psr18\NetworkError`/`RequestError`.
+- Асинхронность: `Promise` (`then`, `wait`, `all`, `settle`, `any`) и
+  `Client::sendAsync()`.
+- Встраивание в event loop: `Pool::tick()` выполняет неблокирующий шаг и
+  возвращает готовые результаты, `Pool::isIdle()` сообщает о завершении.
+- HTTP/2 server push: `Pool::acceptServerPush()` с фильтром и проверкой
+  источника; принятые ресурсы выдаются результатами с ключом `push:<URL>`.
+- Базовый URI (`Client::withBaseUri()`), шаблоны URI RFC 6570 (`UriTemplate`,
+  переменные в `Client::request()`), IDN-домены (`Idn`, punycode).
+- Middleware: `LogMiddleware` (PSR-3), `HistoryMiddleware`, `HookMiddleware`,
+  `CacheMiddleware` (RFC 9111 поверх PSR-16), `RateLimitMiddleware`,
+  `ProxyRotationMiddleware`, `ScopingMiddleware` (настройки по шаблону URL),
+  `WsseAuthMiddleware`, `HttpErrorMiddleware` (`HttpStatusException` на 4xx/5xx).
+- Server-Sent Events (`EventSource\EventSource`), экспорт и воспроизведение HAR
+  (`Har\HarExporter`, `Har\HarHandler`), транспорт без `ext-curl`
+  (`Stream\StreamHandler`), сегментная параллельная загрузка (`SegmentedDownload`).
+- Опции: привязка к интерфейсу, таймаут простоя, управление `Expect`,
+  verbose-журнал, цепочка сертификатов, минимальная версия TLS, ограничение
+  скорости, задержка перед отправкой, проверка заголовков до приёма тела и
+  досрочное прерывание.
+- Автоматические таблицы сравнения с шестью аналогами (`composer docs:build`)
+  и тесты утечек памяти на реальной сети.
+
+### Изменено
+
+- Потоковая загрузка в файл пишется самим cURL (`CURLOPT_FILE`) с буфером
+  приёма 256 КиБ — без копирования фрагментов в строки PHP: быстрее и с
+  постоянной памятью; предел размера тела проверяется по счётчику прогресса.
+- Классы, нужные только для ошибок и IDN-доменов (`Security\Redactor`, `Idn`),
+  больше не загружаются на успешном пути ASCII-запросов.
+- `Client::create()` по умолчанию разделяет между обменами и пулами кэш
+  соединений (`ShareHandle(shareConnections: true)`): повторные пачки
+  параллельных запросов к тем же хостам не открывают соединения заново.
+- Разбор заголовков ответа собирает набор за один проход (`Headers::fromGroups`)
+  вместо копирования неизменяемого набора на каждую строку.
+- Сборка результата обмена пула вынесена во внутренний `Handler\ExchangeOutcome`.
+
 ## [1.2.1] - 2026-09-03
 
 ### Изменено

@@ -169,4 +169,34 @@ final class ResponseAccumulatorTest extends TestCase
             @unlink($path);
         }
     }
+
+    public function testExceedsFlagsOverflowOnlyPastLimitAndStaysFlagged(): void
+    {
+        $accumulator = new ResponseAccumulator(10);
+
+        self::assertFalse($accumulator->exceeds(10));
+        self::assertFalse($accumulator->overflowed());
+        self::assertTrue($accumulator->exceeds(11));
+        self::assertTrue($accumulator->overflowed());
+        self::assertTrue($accumulator->exceeds(0));
+    }
+
+    public function testFileStreamOnlyForFileSink(): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'acc');
+
+        try {
+            $file = new ResponseAccumulator(10, $path);
+
+            self::assertIsResource($file->fileStream());
+            self::assertNull((new ResponseAccumulator(10))->fileStream());
+            $chunks = new ResponseAccumulator(10, static fn (string $chunk): bool => $chunk !== '');
+
+            self::assertNull($chunks->fileStream());
+            $file->close();
+            self::assertNull($file->fileStream());
+        } finally {
+            @unlink($path);
+        }
+    }
 }

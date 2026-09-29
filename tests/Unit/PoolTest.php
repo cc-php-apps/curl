@@ -8,16 +8,19 @@ use CloudCastle\Curl\Body;
 use CloudCastle\Curl\Exception\NetworkException;
 use CloudCastle\Curl\Exception\ResponseSizeException;
 use CloudCastle\Curl\Exception\SsrfException;
+use CloudCastle\Curl\Handler\ExchangeOutcome;
 use CloudCastle\Curl\Headers;
 use CloudCastle\Curl\Pool;
 use CloudCastle\Curl\Request;
 use CloudCastle\Curl\RequestOptions;
+use CloudCastle\Curl\Security\Redactor;
 use CloudCastle\Curl\Tests\Support\CurlSimulator;
 use CloudCastle\Curl\Tests\Support\SimulatedTestCase;
 use CloudCastle\Curl\Uri;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(Pool::class)]
+#[CoversClass(ExchangeOutcome::class)]
 final class PoolTest extends SimulatedTestCase
 {
     #[\Override]
@@ -356,5 +359,18 @@ final class PoolTest extends SimulatedTestCase
         } finally {
             @unlink($path);
         }
+    }
+
+    public function testCustomRedactorMasksSecretsInRejections(): void
+    {
+        CurlSimulator::setDns(['93.184.216.34']);
+        CurlSimulator::queueError(7, 'refused by token-42');
+        $pool = (new Pool(redactor: (new Redactor())->withSecret('token-42')))
+            ->add('a', new Request('GET', Uri::parse('https://example.com/')));
+
+        $error = $pool->send()['a']->error();
+
+        self::assertInstanceOf(NetworkException::class, $error);
+        self::assertStringNotContainsString('token-42', $error->getMessage());
     }
 }
