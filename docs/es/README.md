@@ -158,7 +158,7 @@ Una página dedicada con diagrama y comparación para cada característica está
 
 Todas las tablas siguientes se **generan automáticamente** (`composer docs:build`) a partir de la comparación honesta `benchmarks/compare.php`: operaciones idénticas para cada biblioteca a través de una red real (servidor local), seguridad verificada con peticiones de ataque, métricas de calidad calculadas sobre el código fuente de los paquetes instalados.
 
-_Entorno: PHP 8.3.35, libcurl 8.5.0, mejor de varias ejecuciones._
+_Entorno: PHP 8.3.32, libcurl 8.14.1, mejor de varias ejecuciones._
 
 ### 1. Funcionalidad
 
@@ -276,10 +276,10 @@ _Entorno: PHP 8.3.35, libcurl 8.5.0, mejor de varias ejecuciones._
 
 | Escenario | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Ganador |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Sequential GET, 300 requests (best of 7), ms | **137.3** | 174.1 | 158.3 | 140.5 | 143.3 | **134.4** | 157.8 | 106.5 | 🏆 **CloudCastle**, **php-curl-class** (dentro del 3 %) |
-| POST JSON, 300 requests (best of 7), ms | **142.4** | 188.3 | 163 | **142.3** | 150.1 | 155.5 | 162.3 | 112 | 🏆 **CloudCastle**, **Buzz** (dentro del 3 %) |
-| Concurrent batch of 24 requests, 100 ms server delay, ms | **101.9** | **103.7** | 404 | **104.2** | **102.2** | **104.6** | **104** | 103.4 | 🏆 **CloudCastle**, **Guzzle**, **Buzz**, **php-http**, **php-curl-class**, **Requests** (dentro del 3 %) |
-| Downloading a 16 MB file to disk, ms | **26.7** | 27.7 | 58.8 | 57.7 | 38.1 | 30.2 | 86 | 31 | 🏆 **CloudCastle** |
+| Sequential GET, 300 requests (best of 7), ms | **328.7** | 450.8 | 378 | 366.4 | 340.3 | **319.7** | 349.5 | 252.8 | 🏆 **CloudCastle**, **php-curl-class** (dentro del 3 %) |
+| POST JSON, 300 requests (best of 7), ms | 332.4 | 478.8 | 381.3 | **292.6** | 358 | 377.5 | 343.4 | 256.2 | 🏆 **Buzz** |
+| Concurrent batch of 24 requests, 100 ms server delay, ms | **106.7** | **109.8** | 408.6 | **109.5** | **107.7** | **108.6** | **109.2** | 106.9 | 🏆 **CloudCastle**, **Guzzle**, **Buzz**, **php-http**, **php-curl-class**, **Requests** (dentro del 3 %) |
+| Downloading a 16 MB file to disk, ms | **66.4** | 68.6 | 110.7 | 141.5 | 109.8 | **67.1** | 185 | 70.1 | 🏆 **CloudCastle**, **php-curl-class** (dentro del 3 %) |
 
 Los tiempos dentro del 3 % del mejor se consideran iguales: es la dispersión entre ejecuciones repetidas en la misma máquina, y esos resultados comparten la victoria.
 
@@ -287,7 +287,7 @@ Los tiempos dentro del 3 % del mejor se consideran iguales: es la dispersión en
 
 | Escenario | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Ganador |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Peak memory while downloading 16 MB (isolated process, after warm-up), KB | 13 | 32 | 2 448 | 15 377 | 1 035 | **11** | 14 | 2 | 🏆 **php-curl-class** |
+| Peak memory while downloading 16 MB (isolated process, after warm-up), KB | 13 | 32 | 2 218 | 15 377 | 1 043 | **11** | 14 | 2 | 🏆 **php-curl-class** |
 | Memory growth over 600 requests after warm-up (leaks), KB | **0** | **0** | **0** | **0** | **0** | **0** | **0** | 0 | empate: 7 |
 
 ### 5. Calidad del código
