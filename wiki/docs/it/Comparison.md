@@ -122,10 +122,10 @@ _Ambiente: PHP 8.3.32, libcurl 8.14.1, migliore di più esecuzioni._
 
 | Scenario | CloudCastle | Guzzle | Symfony | Buzz | php-http | php-curl-class | Requests | ext-curl¹ | 🏆 Vincitore |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Sequential GET, 300 requests (best of 7), ms | **328.7** | 450.8 | 378 | 366.4 | 340.3 | **319.7** | 349.5 | 252.8 | 🏆 **CloudCastle**, **php-curl-class** (entro il 3%) |
-| POST JSON, 300 requests (best of 7), ms | 332.4 | 478.8 | 381.3 | **292.6** | 358 | 377.5 | 343.4 | 256.2 | 🏆 **Buzz** |
-| Concurrent batch of 24 requests, 100 ms server delay, ms | **106.7** | **109.8** | 408.6 | **109.5** | **107.7** | **108.6** | **109.2** | 106.9 | 🏆 **CloudCastle**, **Guzzle**, **Buzz**, **php-http**, **php-curl-class**, **Requests** (entro il 3%) |
-| Downloading a 16 MB file to disk, ms | **66.4** | 68.6 | 110.7 | 141.5 | 109.8 | **67.1** | 185 | 70.1 | 🏆 **CloudCastle**, **php-curl-class** (entro il 3%) |
+| Sequential GET, 300 requests (best of 7), ms | **314.5** | 446 | 399.5 | 378.8 | 375.2 | 334.3 | 422.9 | 274.2 | 🏆 **CloudCastle** |
+| POST JSON, 300 requests (best of 7), ms | 354.6 | 526 | 392.7 | **332.7** | 369.2 | 411.9 | 413.4 | 284.2 | 🏆 **Buzz** |
+| Concurrent batch of 24 requests, 100 ms server delay, ms | **106.1** | 110.3 | 409.6 | 110.5 | **107.8** | 113.2 | 110 | 107.3 | 🏆 **CloudCastle**, **php-http** (entro il 3%) |
+| Downloading a 16 MB file to disk, ms | **69.3** | **69.3** | 126.8 | 145.1 | 113.8 | 73.6 | 213.8 | 66.6 | 🏆 **CloudCastle**, **Guzzle** (entro il 3%) |
 
 I tempi entro il 3% del migliore sono considerati pari: è la dispersione tra esecuzioni ripetute sulla stessa macchina, e tali risultati condividono la vittoria.
 
