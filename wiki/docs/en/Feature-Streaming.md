@@ -1,8 +1,81 @@
 [🇷🇺 Русский](../ru/Feature-Streaming.md) · **🇬🇧 English** · [🇩🇪 Deutsch](../de/Feature-Streaming.md) · [🇫🇷 Français](../fr/Feature-Streaming.md) · [🇪🇸 Español](../es/Feature-Streaming.md) · [🇮🇹 Italiano](../it/Feature-Streaming.md)
 
-# Потоковая передача
+# Streaming
 
-> **Note:** This page is maintained in Russian and updated during development. For the current, authoritative version see the [Russian original](../ru/Feature-Streaming.md).
+## Unbuffered download to a file
+
+`withSink()` sends the response body straight to a file or a callback — the body
+is never buffered in memory as a whole. Downloading a multi-gigabyte file thus
+takes constant memory.
+
+```php
+use CloudCastle\Curl\Curl;
+
+Curl::request('https://example.com/big.iso')
+    ->withSink('/tmp/big.iso')
+    ->get();
+
+// or process the body chunk by chunk
+Curl::request('https://example.com/events')
+    ->withSink(function (string $chunk): void {
+        // handle the next chunk
+    })
+    ->get();
+```
+
+## Resumable download
+
+`withResumeFrom()` continues the download from the given offset (`Range`
+header), appending to the existing sink file.
+
+```php
+$offset = is_file('/tmp/big.iso') ? filesize('/tmp/big.iso') : 0;
+
+Curl::request('https://example.com/big.iso')
+    ->withSink('/tmp/big.iso')
+    ->withResumeFrom((int) $offset)
+    ->get();
+```
+
+## Progress
+
+```php
+Curl::request('https://example.com/big.iso')
+    ->withSink('/tmp/big.iso')
+    ->withProgress(function (int $downloadTotal, int $downloadedNow): void {
+        // progress indicator
+    })
+    ->get();
+```
+
+## Unbuffered file upload
+
+A file body is streamed via `withFile()` (`Body::fromFile()`) without being read
+into memory. This is typically a `PUT`; resuming and progress are supported.
+
+```php
+Curl::request('https://storage.example.com/o/big.iso')
+    ->withFile('/tmp/big.iso', 'application/octet-stream')
+    ->put();
+```
+
+For uploading files through a form (`multipart/form-data`), multiple files, and
+sending from memory, see [File uploads](Feature-Uploads.md).
+
+## Lifecycle
+
+```mermaid
+flowchart TD
+    A[withSink: file or callback] --> B[withResumeFrom?]
+    B -->|yes| C[Range header + append]
+    B -->|no| D[write from start / truncate]
+    C --> E[receive body in chunks]
+    D --> E
+    E --> F[withProgress: callback on every step]
+    F --> G{size limit exceeded?}
+    G -->|yes| H[ResponseSizeException]
+    G -->|no| I[Response: sinkPath or body]
+```
 
 ## Comparison with alternatives
 

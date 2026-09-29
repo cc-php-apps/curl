@@ -2,7 +2,50 @@
 
 # Cookie (RFC 6265)
 
-> **Note :** Cette page est maintenue en russe et mise à jour pendant le développement. Pour la version actuelle et de référence, voir l’[original russe](../ru/Feature-Cookies.md).
+`CookieJar` analyse les en-têtes `Set-Cookie`, stocke les cookies en tenant compte
+du domaine, du chemin, de la durée de vie et des attributs `Secure`/`HttpOnly`, puis
+ajoute automatiquement les cookies correspondants aux requêtes sortantes. Il se
+branche sur le client en tant que middleware.
+
+```php
+use CloudCastle\Curl\Client;
+use CloudCastle\Curl\Cookie\CookieJar;
+
+$jar = new CookieJar();
+$client = Client::create()->withCookieJar($jar);
+
+// Après la connexion, le serveur définit des cookies — ils sont conservés dans $jar…
+$client->request('https://example.com/login')
+    ->withForm(['user' => 'ada', 'pass' => '…'])
+    ->post();
+
+// …et sont automatiquement envoyés avec la requête suivante vers le même domaine.
+$client->request('https://example.com/account')->get();
+```
+
+## Persistance
+
+```php
+$jar->saveTo('/var/data/cookies.json');   // conserver entre les exécutions
+$jar->loadFrom('/var/data/cookies.json'); // restaurer
+
+$jar->clearSession();  // supprimer uniquement les cookies de session
+$jar->clear();         // vider le stockage
+```
+
+## Cycle de vie
+
+```mermaid
+flowchart TD
+    A[réponse avec Set-Cookie] --> B[CookieJar : analyse et validation]
+    B --> C{domaine/chemin/expiration valides ?}
+    C -->|non| D[rejeter le cookie]
+    C -->|oui| E[enregistrer dans le stockage]
+    E --> F[requête suivante]
+    F --> G[sélectionner les cookies par domaine/chemin/Secure]
+    G --> H[ajouter l’en-tête Cookie]
+    H --> I[envoi]
+```
 
 ## Comparaison avec les alternatives
 

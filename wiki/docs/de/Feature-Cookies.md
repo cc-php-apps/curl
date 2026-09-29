@@ -16,7 +16,7 @@ $client = Client::create()->withCookieJar($jar);
 
 // Nach dem Login setzt der Server Cookies — sie werden in $jar gespeichert…
 $client->request('https://example.com/login')
-    ->withForm(['user' => 'ада', 'pass' => '…'])
+    ->withForm(['user' => 'ada', 'pass' => '…'])
     ->post();
 
 // …und automatisch mit der nächsten Anfrage an dieselbe Domain gesendet.

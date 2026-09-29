@@ -1,8 +1,64 @@
 [🇷🇺 Русский](../ru/Feature-Security.md) · [🇬🇧 English](../en/Feature-Security.md) · **🇩🇪 Deutsch** · [🇫🇷 Français](../fr/Feature-Security.md) · [🇪🇸 Español](../es/Feature-Security.md) · [🇮🇹 Italiano](../it/Feature-Security.md)
 
-# Безопасность
+# Sicherheit
 
-> **Hinweis:** Diese Seite wird auf Russisch gepflegt und während der Entwicklung aktualisiert. Die aktuelle, maßgebliche Fassung finden Sie im [russischen Original](../ru/Feature-Security.md).
+Neben dem [SSRF-Schutz](Feature-Ssrf.md) deckt das Paket mehrere weitere typische
+Risiken eines HTTP-Clients ab.
+
+## Maskierung von Geheimnissen
+
+Beim Export einer Anfrage als `curl`-Befehl und in Fehlermeldungen werden sensible
+Daten (`Authorization`, Tokens, Passwörter in der URL, Cookies) durch `***`
+ersetzt — sie können gefahrlos in Logs geschrieben werden.
+
+```php
+use CloudCastle\Curl\Curl;
+
+echo Curl::request('https://api.example.com')
+    ->withBearerToken('sehr-geheimes-token')
+    ->toCurlCommand();   // Authorization ist maskiert
+```
+
+## mTLS und Zertifikats-Pinning
+
+```php
+use CloudCastle\Curl\Curl;
+use CloudCastle\Curl\Tls;
+
+$tls = new Tls(
+    clientCert: '/path/client.pem',
+    clientKey: '/path/client.key',
+    pinnedPublicKey: 'sha256//BASE64…',
+);
+
+Curl::request('https://secure.example.com')->withTls($tls)->get();
+```
+
+## Begrenzung der Antwortgröße
+
+Die Antwort wird bereits während des Empfangs nach oben begrenzt — ein Schutz vor
+Speicherüberlauf durch einen nicht vertrauenswürdigen Server. Bei Überschreitung
+wird `ResponseSizeException` geworfen.
+
+```php
+Curl::request($url)->withMaxResponseSize(5 * 1024 * 1024)->get(); // 5 MB
+```
+
+## Sicheres TLS als Standard
+
+Die Prüfung von Zertifikat und Host ist standardmäßig aktiviert; das Deaktivieren
+(`withoutTlsVerification()`) ist nur für die Fehlersuche gedacht.
+
+## Lebenszyklus (Maskierung)
+
+```mermaid
+flowchart LR
+    A[Anfrage mit Geheimnissen] --> B{Export oder Fehler?}
+    B -->|toCurlCommand| C[Redactor: Geheimnisse durch *** ersetzen]
+    B -->|Ausnahme| C
+    C --> D[sichere Zeichenkette für Logs]
+    A -->|tatsächliche Übertragung| E[Geheimnisse gehen nur an den Zielhost]
+```
 
 ## Vergleich mit Alternativen
 

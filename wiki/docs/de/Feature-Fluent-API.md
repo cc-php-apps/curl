@@ -17,7 +17,7 @@ $base = Curl::request('https://api.example.com')
 
 // Verzweigung ohne Auswirkung auf $base.
 $users  = $base->withQuery(['page' => 1])->get();
-$create = $base->withJson(['name' => 'Ада'])->post();
+$create = $base->withJson(['name' => 'Ada'])->post();
 ```
 
 Terminale Methoden sind `get`, `post`, `put`, `patch`, `delete`, `head`,

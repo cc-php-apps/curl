@@ -1,8 +1,47 @@
 [🇷🇺 Русский](../ru/Feature-Fluent-API.md) · [🇬🇧 English](../en/Feature-Fluent-API.md) · [🇩🇪 Deutsch](../de/Feature-Fluent-API.md) · [🇫🇷 Français](../fr/Feature-Fluent-API.md) · **🇪🇸 Español** · [🇮🇹 Italiano](../it/Feature-Fluent-API.md)
 
-# Текучий API запроса
+# API fluida de peticiones
 
-> **Nota:** Esta página se mantiene en ruso y se actualiza durante el desarrollo. Para la versión actual y autorizada, consulte el [original en ruso](../ru/Feature-Fluent-API.md).
+`PendingRequest` es un constructor inmutable (immutable): cada llamada `with*`
+devuelve una nueva instancia sin modificar la original. Esto hace que la plantilla
+de petición sea segura para reutilizarse y segura entre hilos por valor.
+
+```php
+use CloudCastle\Curl\Curl;
+
+$base = Curl::request('https://api.example.com')
+    ->withBearerToken('token')
+    ->withHeader('Accept', 'application/json')
+    ->withTimeout(10.0);
+
+// Ramificación sin afectar a $base.
+$users  = $base->withQuery(['page' => 1])->get();
+$create = $base->withJson(['name' => 'Ada'])->post();
+```
+
+Los métodos terminales son `get`, `post`, `put`, `patch`, `delete`, `head`,
+`options`, `send` (ejecutan el intercambio) y `build` (devuelve un `Request`
+inmutable para el pool). Aparte, `toCurlCommand()` imprime el comando `curl`
+equivalente (por defecto, con los secretos enmascarados).
+
+## Ciclo de vida
+
+```mermaid
+flowchart LR
+    A[Curl::request URL] --> B[PendingRequest]
+    B -->|withHeader/withJson/…| B
+    B -->|build| C[Request: inmutable]
+    B -->|get/post/…/send| D[Client.send]
+    B -->|toCurlCommand| E[cadena curl]
+    C --> F[Pool]
+    D --> G[Response]
+```
+
+## Por qué la inmutabilidad
+
+- La plantilla común (`$base`) no puede estropearse accidentalmente en una rama del código.
+- Cada `with*` documenta exactamente un cambio.
+- El valor es fácil de almacenar en caché y reutilizar entre peticiones.
 
 ## Comparación con alternativas
 

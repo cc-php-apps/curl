@@ -35,7 +35,7 @@ Mehr dazu — [Parsen der Antwort](Feature-Parsing.md).
 ```php
 $response = Curl::request('https://api.example.com/users')
     ->withHeader('Accept', 'application/json')
-    ->withJson(['name' => 'Ада', 'role' => 'admin'])
+    ->withJson(['name' => 'Ada', 'role' => 'admin'])
     ->post();
 ```
 

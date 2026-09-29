@@ -10,7 +10,7 @@ sicuro da riutilizzare e thread-safe per valore.
 use CloudCastle\Curl\Curl;
 
 $base = Curl::request('https://api.example.com')
-    ->withBearerToken('токен')
+    ->withBearerToken('token')
     ->withHeader('Accept', 'application/json')
     ->withTimeout(10.0);
 
