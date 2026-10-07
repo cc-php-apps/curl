@@ -84,6 +84,7 @@ final class CurlHandler implements HandlerInterface
         } finally {
             $accumulator->close();
             $this->closeUpload($upload);
+            $request->options()->tuning()->verbose()?->flush();
         }
 
         return $this->finish($request, $accumulator, $result);

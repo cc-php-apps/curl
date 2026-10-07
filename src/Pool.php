@@ -451,6 +451,7 @@ final class Pool
         curl_multi_remove_handle($multi, $handle);
         unset($handle);
         $this->closeUpload($upload);
+        $request->options()->tuning()->verbose()?->flush();
     }
 
     /**

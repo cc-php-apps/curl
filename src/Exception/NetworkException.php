@@ -18,9 +18,13 @@ class NetworkException extends CurlException
     /**
      * @param string $message человекочитаемое описание ошибки
      * @param int $curlErrno код ошибки cURL (`curl_errno`)
+     * @param string $reason причина сбоя без метода и URL (пустая строка — совпадает с сообщением)
      */
-    public function __construct(string $message, private readonly int $curlErrno = 0)
-    {
+    public function __construct(
+        string $message,
+        private readonly int $curlErrno = 0,
+        private readonly string $reason = '',
+    ) {
         parent::__construct($message, $curlErrno);
     }
 
@@ -41,6 +45,7 @@ class NetworkException extends CurlException
         return new self(
             sprintf('Сбой запроса %s %s: %s (errno %d).', $method, $safeUrl, $detail, $errno),
             $errno,
+            $detail,
         );
     }
 
@@ -62,5 +67,18 @@ class NetworkException extends CurlException
     public function curlErrno(): int
     {
         return $this->curlErrno;
+    }
+
+    /**
+     * Причина сбоя без метода и URL.
+     *
+     * Годится для сообщений, где адрес запроса показывать нельзя: в строке
+     * запроса бывают значения параметров. Секреты из текста cURL уже вырезаны.
+     *
+     * @return string текст ошибки cURL или сообщение целиком, если причина не выделена
+     */
+    public function reason(): string
+    {
+        return $this->reason === '' ? $this->getMessage() : $this->reason;
     }
 }

@@ -19,6 +19,31 @@ $client = Client::create(null, new LogMiddleware($logger, successLevel: LogLevel
 $client->request('https://user:secret@api.example.com/?token=abc')->get();
 ```
 
+### Отладочный журнал cURL с маскированием
+
+Сырой `Tuning(debug: $stream)` отдаёт вывод `CURLOPT_VERBOSE` как есть — с заголовками
+`Authorization`, cookie и паролями в URL. `VerboseLog` пишет тот же журнал через
+`Redactor::redactLog()`: значения чувствительных заголовков, `user:pass@` в адресах и
+строки-секреты редактора заменяются на `***`. Приёмник — поток, функция или PSR-3 логгер
+(уровень debug, сообщение `curl.verbose`, текст в контексте `output`). Журнал сбрасывается
+после каждого обмена — и в `send()`, и в пуле; строка, которую cURL ещё не дописал, ждёт
+следующего сброса, поэтому заголовок с секретом не разрезается.
+
+```php
+use CloudCastle\Curl\RequestOptions;
+use CloudCastle\Curl\Security\Redactor;
+use CloudCastle\Curl\Tuning;
+use CloudCastle\Curl\VerboseLog;
+
+$log = new VerboseLog($logger, (new Redactor(['X-ClickHouse-Key']))->withSecret($password));
+$client = Client::create((new RequestOptions())->with(tuning: new Tuning(verbose: $log)));
+// > Authorization: ***
+// > X-ClickHouse-Key: ***
+```
+
+Текст сетевой ошибки без метода и URL — `NetworkException::reason()`: удобно, когда в строке
+запроса бывают значения параметров, которые нельзя показывать.
+
 ## Жизненный цикл
 
 ```mermaid

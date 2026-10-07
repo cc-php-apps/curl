@@ -29,6 +29,7 @@ final class TimeoutException extends NetworkException
         return new self(
             sprintf('Таймаут запроса %s %s: превышен лимит %.3f c.', $method, $safeUrl, $seconds),
             $errno,
+            sprintf('таймаут: превышен лимит %.3f c', $seconds),
         );
     }
 }

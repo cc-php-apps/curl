@@ -148,6 +148,31 @@ final class Redactor
     }
 
     /**
+     * Замаскировать секреты в многострочном журнале (отладочный вывод cURL, дампы обмена).
+     *
+     * В строках вида `Имя: значение`, в том числе с префиксом `> ` или `< `
+     * журнала cURL, значения чувствительных заголовков заменяются маской;
+     * учётные данные в URL вырезаются в любом месте текста; известные
+     * строковые секреты удаляются отовсюду.
+     *
+     * @param string $text исходный журнал
+     *
+     * @return string журнал, безопасный для вывода
+     */
+    public function redactLog(string $text): string
+    {
+        $headers = preg_replace_callback(
+            '/^((?:[<>] )?)([\w-]+)(:[ \t]*)([^\r\n]*)/m',
+            fn (array $match): string => $match[1] . $match[2] . $match[3]
+                . ($this->isSensitiveHeader($match[2]) ? self::MASK : $match[4]),
+            $text,
+        ) ?? $text;
+        $urls = preg_replace('#([a-zA-Z][a-zA-Z0-9+.\-]*://)[^/@\s]*@#', '$1' . self::MASK . '@', $headers) ?? $headers;
+
+        return $this->redactString($urls);
+    }
+
+    /**
      * Вырезать известные строковые секреты из произвольного текста.
      *
      * @param string $text исходный текст
