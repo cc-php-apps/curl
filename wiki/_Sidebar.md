@@ -1,0 +1,42 @@
+### CloudCastle Curl
+
+**Языки / Languages**
+[🇷🇺](docs/ru/Home.md) · [🇬🇧](docs/en/Home.md) · [🇩🇪](docs/de/Home.md) · [🇫🇷](docs/fr/Home.md) · [🇪🇸](docs/es/Home.md) · [🇮🇹](docs/it/Home.md)
+
+**Разделы (RU)**
+- [Главная](docs/ru/Home.md)
+- [Быстрый старт](docs/ru/Quick-start.md)
+- [Возможности](docs/ru/Features.md)
+- [Сравнение](docs/ru/Comparison.md)
+- [Архитектура](docs/ru/Architecture.md)
+- [Тестирование](docs/ru/Testing.md)
+
+**Возможности**
+- [Fluent-API](docs/ru/Feature-Fluent-API.md)
+- [Пул](docs/ru/Feature-Pool.md)
+- [Share](docs/ru/Feature-Share.md)
+- [Cookie](docs/ru/Feature-Cookies.md)
+- [Стриминг](docs/ru/Feature-Streaming.md)
+- [Загрузка файлов](docs/ru/Feature-Uploads.md)
+- [Разбор ответа](docs/ru/Feature-Parsing.md)
+- [Производительность](docs/ru/Feature-Performance.md)
+- [Ретраи](docs/ru/Feature-Retries.md)
+- [Редиректы](docs/ru/Feature-Redirects.md)
+- [SSRF](docs/ru/Feature-Ssrf.md)
+- [Безопасность](docs/ru/Feature-Security.md)
+- [Инструменты тестирования](docs/ru/Feature-Testing-tools.md)
+- [PSR-18 клиент](docs/ru/Feature-Psr18.md)
+- [Промисы и асинхронность](docs/ru/Feature-Promises.md)
+- [Базовый URI, шаблоны RFC 6570 и IDN](docs/ru/Feature-Uri.md)
+- [Middleware, хуки и история](docs/ru/Feature-Middleware.md)
+- [Логирование PSR-3](docs/ru/Feature-Logging.md)
+- [HTTP-кэш (RFC 9111)](docs/ru/Feature-Cache.md)
+- [Прокси и ротация](docs/ru/Feature-Proxy.md)
+- [Ограничение частоты запросов](docs/ru/Feature-Rate-limit.md)
+- [Аутентификация](docs/ru/Feature-Auth.md)
+- [Настройки по шаблону URL](docs/ru/Feature-Scoping.md)
+- [Server-Sent Events](docs/ru/Feature-Sse.md)
+- [HAR: экспорт и воспроизведение](docs/ru/Feature-Har.md)
+- [Транспорт без ext-curl](docs/ru/Feature-Stream-transport.md)
+- [Сегментная параллельная загрузка](docs/ru/Feature-Segmented-download.md)
+- [HTTP/2 server push](docs/ru/Feature-Server-push.md)
