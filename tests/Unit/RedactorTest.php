@@ -95,4 +95,20 @@ final class RedactorTest extends TestCase
 
         self::assertSame('x', $base->redactString('x'));
     }
+
+    public function testRedactLogMasksHeadersUrlsAndSecrets(): void
+    {
+        $redactor = (new Redactor(['X-ClickHouse-Key']))->withSecret('pw');
+        $log = "* Trying https://user:pw@host/\n> POST /?password=pw HTTP/1.1\r\n"
+            . "> X-ClickHouse-Key: k1\r\nX-ClickHouse-User: default\r\n< authorization:\tBearer t\r\n"
+            . "see http://a:b@c and ftp://x@y/\n";
+
+        self::assertSame(
+            "* Trying https://***@host/\n> POST /?password=*** HTTP/1.1\r\n"
+                . "> X-ClickHouse-Key: ***\r\nX-ClickHouse-User: default\r\n< authorization:\t***\r\n"
+                . "see http://***@c and ftp://***@y/\n",
+            $redactor->redactLog($log),
+        );
+        self::assertSame('Trying: plain', (new Redactor())->redactLog('Trying: plain'));
+    }
 }

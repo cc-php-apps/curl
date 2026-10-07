@@ -373,4 +373,21 @@ final class PoolTest extends SimulatedTestCase
         self::assertInstanceOf(NetworkException::class, $error);
         self::assertStringNotContainsString('token-42', $error->getMessage());
     }
+
+    public function testVerboseLogFlushedAfterEachCompletedRequest(): void
+    {
+        $received = [];
+        $log = new \CloudCastle\Curl\VerboseLog(static function (string $text) use (&$received): void {
+            $received[] = $text;
+        });
+        $options = new RequestOptions(tuning: new \CloudCastle\Curl\Tuning(verbose: $log));
+        $pool = new Pool();
+
+        fwrite($log->stream(), "> Cookie: a=b\n");
+        CurlSimulator::queueResponse(200);
+        $pool->add('only', $this->request('/a', $options));
+        $pool->send();
+
+        self::assertSame(["> Cookie: ***\n"], $received);
+    }
 }

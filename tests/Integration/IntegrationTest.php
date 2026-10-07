@@ -8,6 +8,9 @@ use CloudCastle\Curl\Client;
 use CloudCastle\Curl\Cookie\CookieJar;
 use CloudCastle\Curl\PendingRequest;
 use CloudCastle\Curl\RequestOptions;
+use CloudCastle\Curl\Security\Redactor;
+use CloudCastle\Curl\Tuning;
+use CloudCastle\Curl\VerboseLog;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
@@ -216,5 +219,32 @@ final class IntegrationTest extends TestCase
             ->withoutSsrfProtection()
             ->withTimeout(5.0)
             ->get();
+    }
+
+    public function testVerboseLogMasksSecretsInRealCurlOutput(): void
+    {
+        $output = '';
+        $log = new VerboseLog(static function (string $text) use (&$output): void {
+            $output .= $text;
+        }, (new Redactor(['X-Secret-Key']))->withSecret('pass-123'));
+        $client = Client::create((new RequestOptions())->with(tuning: new Tuning(verbose: $log)));
+        $base = str_replace('http://', 'http://user:pass-123@', self::$base);
+
+        $client->request($base . '/headers')->withPrivateNetwork()
+            ->withHeader('Authorization', 'Bearer token-abc')
+            ->withHeader('X-Secret-Key', 'key-xyz')
+            ->get();
+        $pool = $client->pool(2);
+        $pool->add('a', $client->request(self::$base . '/get?password=pass-123')->withPrivateNetwork()->build());
+        $pool->send();
+
+        self::assertStringContainsString('> GET /headers', $output);
+        self::assertStringContainsString('GET /get?password=***', $output);
+        self::assertStringContainsString('Authorization: ***', $output);
+        self::assertStringContainsString('X-Secret-Key: ***', $output);
+        self::assertStringNotContainsString('token-abc', $output);
+        self::assertStringNotContainsString('key-xyz', $output);
+        self::assertStringNotContainsString('pass-123', $output);
+        self::assertStringNotContainsString(base64_encode('user:pass-123'), $output);
     }
 }

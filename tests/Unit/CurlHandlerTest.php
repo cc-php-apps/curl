@@ -307,4 +307,24 @@ final class CurlHandlerTest extends SimulatedTestCase
             self::assertStringNotContainsString('token-42', $e->getMessage());
         }
     }
+
+    public function testVerboseLogFlushedAfterExchangeEvenOnError(): void
+    {
+        $received = [];
+        $log = new \CloudCastle\Curl\VerboseLog(static function (string $text) use (&$received): void {
+            $received[] = $text;
+        });
+        $options = new RequestOptions(tuning: new \CloudCastle\Curl\Tuning(verbose: $log));
+
+        fwrite($log->stream(), "> Authorization: Bearer t\n");
+        CurlSimulator::queueError(7, 'refused');
+
+        try {
+            $this->handler->handle($this->request(options: $options));
+            self::fail('Ожидался сетевой сбой');
+        } catch (NetworkException) {
+        }
+
+        self::assertSame(["> Authorization: ***\n"], $received);
+    }
 }

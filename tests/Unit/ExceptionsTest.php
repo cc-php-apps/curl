@@ -87,4 +87,18 @@ final class ExceptionsTest extends TestCase
         self::assertStringContainsString('enc', JsonException::encodeFailed('enc')->getMessage());
         self::assertStringContainsString('dec', JsonException::decodeFailed('dec')->getMessage());
     }
+
+    public function testReasonWithoutMethodAndUrl(): void
+    {
+        self::assertSame('boom', NetworkException::fromCurl('GET', 'https://x/?p=1', 'boom', 7)->reason());
+        self::assertSame(
+            'неизвестная ошибка cURL',
+            NetworkException::fromCurl('GET', 'https://x/', '', 7)->reason(),
+        );
+        self::assertSame(
+            'таймаут: превышен лимит 5.000 c',
+            TimeoutException::forRequest('POST', 'https://x/?p=1', 5.0, 28)->reason(),
+        );
+        self::assertSame('целиком', (new NetworkException('целиком'))->reason());
+    }
 }

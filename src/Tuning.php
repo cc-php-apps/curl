@@ -11,7 +11,8 @@ use CloudCastle\Curl\Exception\RequestException;
  *
  * Параметры, которые нужны реже основных: привязка к сетевому интерфейсу,
  * таймаут простоя (обрыв «зависшей» передачи), управление `Expect: 100-continue`,
- * ограничение скорости приёма/передачи, отладочный журнал cURL, сбор цепочки
+ * ограничение скорости приёма/передачи, отладочный журнал cURL (сырой поток или
+ * {@see VerboseLog} с маскированием секретов), сбор цепочки
  * сертификатов сервера, задержка перед отправкой и произвольные опции cURL.
  * Произвольные опции не могут переопределить критичные для безопасности
  * настройки (проверку TLS, перенаправления, адрес, фиксацию DNS и колбэки
@@ -52,6 +53,8 @@ final class Tuning
      * @param bool $certificateInfo собирать ли цепочку сертификатов сервера
      * @param float $delay задержка перед отправкой в секундах
      * @param array<int, mixed> $curlOptions произвольные опции cURL (`CURLOPT_*`)
+     * @param VerboseLog|null $verbose отладочный журнал cURL с маскированием секретов или `null`
+     *     (если задан, заменяет поток `$debug`)
      *
      * @throws RequestException если среди опций есть защищённая пакетом
      */
@@ -65,6 +68,7 @@ final class Tuning
         private readonly bool $certificateInfo = false,
         private readonly float $delay = 0.0,
         array $curlOptions = [],
+        private readonly ?VerboseLog $verbose = null,
     ) {
         foreach (array_keys($curlOptions) as $option) {
             if (\in_array($option, self::PROTECTED_OPTIONS, true)) {
@@ -138,6 +142,16 @@ final class Tuning
     }
 
     /**
+     * Отладочный журнал cURL с маскированием секретов.
+     *
+     * @return VerboseLog|null журнал или `null`
+     */
+    public function verbose(): ?VerboseLog
+    {
+        return $this->verbose;
+    }
+
+    /**
      * Собирать ли цепочку сертификатов сервера.
      *
      * @return bool `true`, если сбор включён
@@ -196,6 +210,11 @@ final class Tuning
         if ($this->debug !== null) {
             $options[CURLOPT_VERBOSE] = true;
             $options[CURLOPT_STDERR] = $this->debug;
+        }
+
+        if ($this->verbose instanceof VerboseLog) {
+            $options[CURLOPT_VERBOSE] = true;
+            $options[CURLOPT_STDERR] = $this->verbose->stream();
         }
 
         if ($this->certificateInfo) {
